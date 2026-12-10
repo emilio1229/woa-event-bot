@@ -1,4 +1,4 @@
-import { Events, type Guild, type GuildMember } from "discord.js";
+import { Events, type Guild, type GuildMember, type PartialGuildMember } from "discord.js";
 import type { BotClient } from "../index.js";
 import { syncLicensedTraderDirectory } from "../services/licensedTraderDirectoryService.js";
 import { logError } from "../utils/logger.js";
@@ -23,7 +23,7 @@ function scheduleDirectorySync(guild: Guild) {
   pendingSyncs.set(guild.id, timer);
 }
 
-function memberIsTrader(member: GuildMember): boolean {
+function memberIsTrader(member: GuildMember | PartialGuildMember): boolean {
   const role = member.guild.roles.cache.find(candidate => candidate.name === TRADER_ROLE_NAME);
   return Boolean(role && member.roles.cache.has(role.id));
 }
