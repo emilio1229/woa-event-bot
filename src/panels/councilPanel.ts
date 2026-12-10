@@ -1063,7 +1063,7 @@ async function showAdminAccess(interaction: ButtonInteraction | StringSelectMenu
     const menu = new StringSelectMenuBuilder().setCustomId(COUNCIL_PREFIX + ":admin-access:member").setPlaceholder("Select an admin or Council member").setMinValues(1).setMaxValues(1).addOptions(list.slice(0, 25).map(member => ({ label: member.displayName.slice(0, 100), value: member.id, description: member.permissions.has(PermissionFlagsBits.Administrator) ? "Discord Administrator" : "Configured Council role" })));
     rows.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu));
   }
-  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔄 Refresh", COUNCIL_PREFIX + ":admin-access", ButtonStyle.Secondary), backButton()));
+  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔄 Refresh Admin List", COUNCIL_PREFIX + ":admin-access", ButtonStyle.Secondary), backButton()));
   await updateCouncilPanel(interaction, { embeds: [embed], components: rows });
 }
 
