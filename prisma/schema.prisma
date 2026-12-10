@@ -54,12 +54,19 @@ model DiscordSyncState {
 }
 
 model LicensedTraderDirectoryState {
-  guildId      String   @id
-  channelId    String
-  messageIds   String[] @default([])
-  lastSyncedAt DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  guildId         String   @id
+  channelId       String
+  messageIds      String[] @default([])
+  autoSyncEnabled Boolean  @default(true)
+  traderCount     Int      @default(0)
+  pageCount       Int      @default(0)
+  lastSyncedAt    DateTime?
+  lastActorId     String?
+  lastAction      String?
+  lastError       String?
+  history         String   @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
 model AdminTimezone {
