@@ -109,7 +109,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
           iconURL: member.displayAvatarURL({ size: 128 })
         })
         .setDescription("🪄 **LICENSED TRADER**")
-        .setFooter({ text: "RUNEBound MERCHANT" })
+        .setFooter({ text: "RUNEBOUND MERCHANT" })
     );
 
     pages.push([header, ...traderEmbeds]);
