@@ -40,6 +40,7 @@ import { buildRiddlePanel } from "./riddlePanel.js";
 import { handleArcaneCouncilPanel } from "../arcane/council.js";
 import { listPendingCommunityEvents, listApprovedCommunityEvents, getCommunityEvent, reviewCommunityEvent } from "../services/communityEventService.js";
 import { listPendingCommunityRaffles, getCommunityRaffle, reviewCommunityRaffle, approveCommunityRaffle } from "../services/communityRaffleService.js";
+import { getLicensedTraderDirectoryHistory, getLicensedTraderDirectoryOverview, getLicensedTraderDirectoryState, refreshLicensedTraderDirectoryCount, setLicensedTraderDirectoryAutoSync, syncLicensedTraderDirectory } from "../services/licensedTraderDirectoryService.js";
 
 export const COUNCIL_PREFIX = "woa:council";
 const BOUNTY_STATS = ["Health", "Stamina", "Oxygen", "Food", "Weight", "Melee"] as const;
@@ -93,12 +94,12 @@ export function buildCouncilPanel() {
     { name: "💎 Economy", value: "Assign/remove Sigils", inline: true }, { name: "🎟️ Raffles", value: "Start or end community giveaways", inline: true },
     { name: "🏆 Events", value: "Create scheduled gatherings", inline: true }, { name: "📜 Bounties", value: "Create the weekly Hunt", inline: true },
     { name: "🎁 Rewards", value: "View the Sigil shop", inline: true }, { name: "📊 Statistics", value: "Realm activity", inline: true },
-    { name: "⚙️ Configuration", value: "Runtime settings", inline: true }, { name: "🧩 Riddles", value: "Create arcane community riddles", inline: true }, { name: "🔮 Arcane Realm", value: "Manage Wizards, Trials and game progression", inline: true }, { name: "🧹 Channel Cleanup", value: "Remove only bot-owned Discord messages", inline: true }
+    { name: "⚙️ Configuration", value: "Runtime settings", inline: true }, { name: "🧩 Riddles", value: "Create arcane community riddles", inline: true }, { name: "🔮 Arcane Realm", value: "Manage Wizards, Trials and game progression", inline: true }, { name: "🧹 Channel Cleanup", value: "Remove only bot-owned Discord messages", inline: true }, { name: "🪄 Licensed Traders", value: "Manage the approved trader directory and auto-sync", inline: true }
   ).setFooter({ text: "The Wizards of Ark • High Council" });
   return { embeds: [embed], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("💎 Economy", `${COUNCIL_PREFIX}:economy`), button("🎟️ Raffles", `${COUNCIL_PREFIX}:raffles`), button("🏆 Events", `${COUNCIL_PREFIX}:events`), button("📜 Bounties", `${COUNCIL_PREFIX}:bounties`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🎁 Rewards", `${COUNCIL_PREFIX}:rewards`), button("📊 Statistics", `${COUNCIL_PREFIX}:statistics`), button("⚙️ Configuration", `${COUNCIL_PREFIX}:configuration`), button("🧩 Riddles", `${COUNCIL_PREFIX}:riddles`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${COUNCIL_PREFIX}:arcane:home`), button("🛡️ Admin Access", `${COUNCIL_PREFIX}:admin-access`), button("🧹 Channel Cleanup", `${COUNCIL_PREFIX}:cleanup`))
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${COUNCIL_PREFIX}:arcane:home`), button("🛡️ Admin Access", `${COUNCIL_PREFIX}:admin-access`), button("🧹 Channel Cleanup", `${COUNCIL_PREFIX}:cleanup`), button("🪄 Licensed Traders", `${COUNCIL_PREFIX}:licensed-traders`))
   ] };
 }
 
@@ -166,6 +167,8 @@ export async function handleCouncilPanel(interaction: Interaction) {
   else if (section === "configuration:timezone") await startTimezonePicker(interaction);
   else if (section === "configuration:timezone:custom") await startCustomTimezoneModal(interaction);
   else if (section === "cleanup") await showCleanup(interaction);
+  else if (section === "licensed-traders") await showLicensedTraderDirectory(interaction);
+  else if (section.startsWith("licensed-traders:")) await handleLicensedTraderDirectory(interaction, section.slice("licensed-traders:".length));
   else if (section.startsWith("cleanup:bot:")) await runCleanup(interaction, section.slice("cleanup:bot:".length));
   else if (section === "bounty:post") await postBounty(interaction, interaction.user.id);
   else if (section === "bounty:randomize") await randomizeAndPostBounty(interaction, interaction.user.id);
@@ -273,6 +276,143 @@ async function handleCouncilChannelSelect(interaction: ChannelSelectMenuInteract
   }
   const roleMenu = new RoleSelectMenuBuilder().setCustomId(`${COUNCIL_PREFIX}:${kind}:role`).setPlaceholder(`Choose the role to notify for this ${kind}`).setMinValues(1).setMaxValues(1);
   await interaction.update({ content: `📍 **${kind[0].toUpperCase() + kind.slice(1)} channel selected:** <#${channelId}>\n\n🔔 Choose the Discord role to notify.`, embeds: [], components: [new ActionRowBuilder<RoleSelectMenuBuilder>().addComponents(roleMenu), new ActionRowBuilder<ButtonBuilder>().addComponents(backButton())] });
+}
+
+function licensedTraderDirectoryRows(autoSyncEnabled: boolean) {
+  return [
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button(autoSyncEnabled ? "⏸ Pause Auto-Sync" : "▶ Resume Auto-Sync", COUNCIL_PREFIX + ":licensed-traders:toggle", autoSyncEnabled ? ButtonStyle.Danger : ButtonStyle.Success),
+      button("🔄 Sync Now", COUNCIL_PREFIX + ":licensed-traders:sync"),
+      button("📊 View Status", COUNCIL_PREFIX + ":licensed-traders:status")
+    ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("👁️ Preview Directory", COUNCIL_PREFIX + ":licensed-traders:preview"),
+      button("🔎 Audit Traders", COUNCIL_PREFIX + ":licensed-traders:audit"),
+      button("🛠️ Repair Messages", COUNCIL_PREFIX + ":licensed-traders:repair")
+    ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🔢 Refresh Count", COUNCIL_PREFIX + ":licensed-traders:count"),
+      button("📜 Sync History", COUNCIL_PREFIX + ":licensed-traders:history"),
+      button("♻️ Rebuild Directory", COUNCIL_PREFIX + ":licensed-traders:rebuild", ButtonStyle.Secondary)
+    ),
+    backButtonRow()
+  ];
+}
+
+async function licensedTraderDirectoryPayload(guild: NonNullable<ButtonInteraction["guild"]>, notice?: string, detail?: EmbedBuilder) {
+  const state = await getLicensedTraderDirectoryState(guild.id);
+  const enabled = state?.autoSyncEnabled ?? true;
+  const description = [
+    notice ?? null,
+    "**Automatic role updates:** " + (enabled ? "🟢 Enabled" : "⏸️ Paused"),
+    "**Active traders (last sync):** " + (state?.traderCount ?? 0),
+    "**Directory messages:** " + (state?.pageCount ?? 0),
+    "**Destination:** " + (state?.channelId ? "<#" + state.channelId + ">" : "#approved-traders"),
+    "**Last successful sync:** " + (state?.lastSyncedAt ? "<t:" + Math.floor(state.lastSyncedAt.getTime() / 1000) + ":R>" : "Not recorded"),
+    "**Last action:** " + (state?.lastAction ?? "No actions recorded"),
+    state?.lastError ? "**Last error:** " + state.lastError : null
+  ].filter(Boolean).join("\n");
+  const status = new EmbedBuilder().setColor(0x7c3aed).setTitle("🪄 LICENSED TRADER DIRECTORY")
+    .setDescription(description).setFooter({ text: "The Wizards of Ark • High Council Controls" }).setTimestamp();
+  return { embeds: detail ? [status, detail] : [status], components: licensedTraderDirectoryRows(enabled) };
+}
+
+async function showLicensedTraderDirectory(interaction: ButtonInteraction) {
+  if (!interaction.guild) {
+    await interaction.update({ content: "This control is only available inside a server.", embeds: [], components: [backButtonRow()] });
+    return;
+  }
+  await interaction.update(await licensedTraderDirectoryPayload(interaction.guild));
+}
+
+async function handleLicensedTraderDirectory(interaction: ButtonInteraction, action: string) {
+  const guild = interaction.guild;
+  if (!guild) {
+    await interaction.update({ content: "This control is only available inside a server.", embeds: [], components: [backButtonRow()] });
+    return;
+  }
+
+  if (action === "rebuild") {
+    await interaction.update({
+      embeds: [new EmbedBuilder().setColor(0x9b2226).setTitle("♻️ REBUILD LICENSED TRADER DIRECTORY")
+        .setDescription("This deletes the directory messages currently tracked or recognized by the bot, then publishes a fresh set. Trader roles and member data will not be changed.\n\n**Continue with the rebuild?**")],
+      components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button("♻️ Confirm Rebuild", COUNCIL_PREFIX + ":licensed-traders:rebuild:confirm", ButtonStyle.Danger),
+        button("Cancel", COUNCIL_PREFIX + ":licensed-traders", ButtonStyle.Secondary)
+      )]
+    });
+    return;
+  }
+
+  await interaction.deferUpdate();
+  try {
+    let notice = "";
+    let detail: EmbedBuilder | undefined;
+
+    if (action === "toggle") {
+      const state = await getLicensedTraderDirectoryState(guild.id);
+      const enabled = !(state?.autoSyncEnabled ?? true);
+      await setLicensedTraderDirectoryAutoSync(guild.id, enabled, interaction.user.id);
+      notice = enabled ? "🟢 Automatic directory updates are enabled again." : "⏸️ Automatic directory updates are paused. Manual sync and repair remain available.";
+    } else if (action === "sync") {
+      await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: "Manual sync" });
+      notice = "✅ Manual directory sync completed.";
+    } else if (action === "repair") {
+      await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: "Directory messages repaired" });
+      notice = "🛠️ Repair completed. Existing pages were reconciled and missing pages recovered.";
+    } else if (action === "rebuild:confirm") {
+      await syncLicensedTraderDirectory(guild, { manual: true, forceRebuild: true, actorId: interaction.user.id, action: "Directory rebuilt" });
+      notice = "♻️ Rebuild completed. Fresh persistent messages have been published.";
+    } else if (action === "count") {
+      const overview = await refreshLicensedTraderDirectoryCount(guild, interaction.user.id);
+      notice = "🔢 Live count checked: **" + overview.members.length + " active Licensed Trader" + (overview.members.length === 1 ? "" : "s") + "**. Use Sync Now to publish roster changes.";
+    } else if (action === "preview") {
+      const overview = await getLicensedTraderDirectoryOverview(guild);
+      const lines = overview.members.slice(0, 24).map((member, index) =>
+        (index + 1) + ". <@" + member.id + "> — " + member.displayName.replace(/[\r\n]/g, " ").slice(0, 70)
+      );
+      detail = new EmbedBuilder().setColor(0x7c3aed).setTitle("👁️ DIRECTORY PREVIEW")
+        .setDescription(lines.length ? lines.join("\n") : "No active Licensed Traders were found.")
+        .setFooter({ text: "Showing " + Math.min(overview.members.length, 24) + " of " + overview.members.length + " active traders" });
+      notice = "Preview uses current Discord role assignments and does not publish changes.";
+    } else if (action === "audit") {
+      const overview = await getLicensedTraderDirectoryOverview(guild);
+      detail = new EmbedBuilder().setColor(overview.missingPages || overview.duplicateMessages ? 0xe09f3e : 0x2a9d8f)
+        .setTitle("🔎 DIRECTORY AUDIT")
+        .addFields(
+          { name: "Licensed Traders", value: String(overview.members.length), inline: true },
+          { name: "Expected Pages", value: String(overview.expectedPages), inline: true },
+          { name: "Found Pages", value: String(overview.foundPages), inline: true },
+          { name: "Missing Pages", value: String(overview.missingPages), inline: true },
+          { name: "Duplicate Messages", value: String(overview.duplicateMessages), inline: true },
+          { name: "Role", value: overview.role ? "<@&" + overview.role.id + ">" : "Not found", inline: true },
+          { name: "Channel", value: overview.channel ? "<#" + overview.channel.id + ">" : "Not found", inline: true }
+        )
+        .setDescription(overview.missingPages || overview.duplicateMessages
+          ? "⚠️ The directory may need repair. Use Repair Messages to reconcile it."
+          : "✅ The visible directory pages match the expected page count.");
+      notice = "Audit completed using current Discord membership and directory messages.";
+    } else if (action === "history") {
+      const history = await getLicensedTraderDirectoryHistory(guild.id);
+      detail = new EmbedBuilder().setColor(0x7c3aed).setTitle("📜 DIRECTORY SYNC HISTORY")
+        .setDescription(history.length
+          ? history.slice(-8).reverse().map(item =>
+              "• <t:" + Math.floor(new Date(item.at).getTime() / 1000) + ":R> **" + item.action + "**" +
+              (item.detail ? " — " + item.detail : "") + (item.actorId ? " • <@" + item.actorId + ">" : "")
+            ).join("\n")
+          : "No directory actions have been recorded yet.");
+      notice = "Showing the most recent recorded directory actions.";
+    } else if (action === "status") {
+      notice = "Current directory status is shown below.";
+    } else {
+      notice = "Unknown Licensed Trader directory action.";
+    }
+
+    await interaction.editReply(await licensedTraderDirectoryPayload(guild, notice, detail));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    await interaction.editReply(await licensedTraderDirectoryPayload(guild, "❌ Directory action failed: " + message));
+  }
 }
 
 async function showCleanup(interaction: ButtonInteraction) {
