@@ -95,12 +95,8 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
       .setTitle("🏪 WIZARDS OF ARK | TRADING REGISTRY")
       .setDescription(
         members.length === 0
-          ? "✨ **The marketplace roster is currently empty.**\\n\\nLicensed Traders will appear here automatically when they receive the approved role."
-          : "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\\n\\nWelcome to the official Wizards of Ark trading registry. Browse the approved members of our community marketplace below."
-      )
-      .addFields(
-        { name: "📜 REGISTRY", value: "Council-approved traders", inline: true },
-        { name: "🛡️ STATUS", value: "Role-verified roster", inline: true }
+          ? "✨ **The marketplace roster is currently empty.**\n\nLicensed Traders will appear here automatically when they receive the approved role."
+          : "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\n\nWelcome to the official Wizards of Ark trading registry. Browse the approved members of our community marketplace below."
       )
       .setFooter({ text: "WIZARDS OF ARK • OFFICIAL TRADER REGISTRY" })
       .setTimestamp();
@@ -142,6 +138,20 @@ function readDirectoryPageIndex(message: Message, guildId: string): number | nul
     if (decoded.startsWith(prefix)) {
       const pageIndex = Number.parseInt(decoded.slice(prefix.length), 10);
       if (Number.isInteger(pageIndex) && pageIndex >= 0) return pageIndex;
+    }
+  }
+
+  // Marker-free recovery for current directory posts: derive the page from
+  // the first trader ordinal in the embed footer. Empty directories are page 0.
+  const header = message.embeds[0];
+  if (header?.title === "🏪 WIZARDS OF ARK | TRADING REGISTRY") {
+    const firstTraderFooter = message.embeds.slice(1).find(embed =>
+      embed.footer?.text?.startsWith("APPROVED TRADER • ")
+    )?.footer?.text;
+    if (!firstTraderFooter) return 0;
+    const ordinal = Number.parseInt(firstTraderFooter.split("•").at(-1)?.trim() ?? "", 10);
+    if (Number.isInteger(ordinal) && ordinal > 0) {
+      return Math.floor((ordinal - 1) / TRADERS_PER_MESSAGE);
     }
   }
 
@@ -339,14 +349,14 @@ export async function syncLicensedTraderDirectory(
     if (message) {
       if (!options.repairOnly) {
         await message.edit({
-          content: invisibleDirectoryMarker(guild.id, pageIndex),
+          content: "",
           embeds: pages[pageIndex],
           allowedMentions: { parse: [] }
         });
       }
     } else {
       message = await channel.send({
-        content: invisibleDirectoryMarker(guild.id, pageIndex),
+        content: "",
         embeds: pages[pageIndex],
         allowedMentions: { parse: [] }
       });
