@@ -92,21 +92,28 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
     );
     const header = new EmbedBuilder()
       .setColor(DIRECTORY_COLOR)
-      .setTitle("🪄 Licensed Trader Directory")
+      .setTitle("🏪 WIZARDS OF ARK | TRADING REGISTRY")
       .setDescription(
         members.length === 0
-          ? "There are currently no active Licensed Traders."
-          : "**" + members.length + " active Licensed Trader" + (members.length === 1 ? "" : "s") + "**\nBrowse the approved traders of the Wizards of Ark."
+          ? "✨ **The marketplace roster is currently empty.**\\n\\nLicensed Traders will appear here automatically when they receive the approved role."
+          : "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\\n\\nWelcome to the official Wizards of Ark trading registry. Browse the approved members of our community marketplace below."
       )
+      .addFields(
+        { name: "📜 REGISTRY", value: "Council-approved traders", inline: true },
+        { name: "🛡️ STATUS", value: "Role-verified roster", inline: true }
+      )
+      .setFooter({ text: "WIZARDS OF ARK • OFFICIAL TRADER REGISTRY" })
       .setTimestamp();
 
-    const traderEmbeds = pageMembers.map(member =>
+    const traderEmbeds = pageMembers.map((member, index) =>
       new EmbedBuilder()
         .setColor(DIRECTORY_COLOR)
         .setAuthor({
           name: member.displayName || member.user.username,
           iconURL: member.displayAvatarURL({ size: 128 })
         })
+        .setDescription("🪄 **LICENSED TRADER**")
+        .setFooter({ text: "APPROVED TRADER • " + String(pageIndex * TRADERS_PER_MESSAGE + index + 1).padStart(2, "0") })
     );
 
     pages.push([header, ...traderEmbeds]);
