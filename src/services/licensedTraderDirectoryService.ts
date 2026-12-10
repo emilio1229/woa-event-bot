@@ -231,7 +231,7 @@ export async function syncLicensedTraderDirectory(
       guildId: guild.id,
       expectedChannel: DIRECTORY_CHANNEL_NAME
     });
-    return;
+    throw error;
   }
 
   const role = guild.roles.cache.find(candidate => candidate.name === TRADER_ROLE_NAME) ?? null;
