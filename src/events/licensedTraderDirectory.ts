@@ -1,6 +1,6 @@
 import { Events, type Guild, type GuildMember, type PartialGuildMember } from "discord.js";
 import type { BotClient } from "../index.js";
-import { syncLicensedTraderDirectory } from "../services/licensedTraderDirectoryService.js";
+import { isLicensedTraderDirectoryAutoSyncEnabled, syncLicensedTraderDirectory } from "../services/licensedTraderDirectoryService.js";
 import { logError } from "../utils/logger.js";
 
 const TRADER_ROLE_NAME = "Licensed Trader";
@@ -12,7 +12,10 @@ function scheduleDirectorySync(guild: Guild) {
 
   const timer = setTimeout(() => {
     pendingSyncs.delete(guild.id);
-    void syncLicensedTraderDirectory(guild).catch(error => {
+    void (async () => {
+      if (!await isLicensedTraderDirectoryAutoSyncEnabled(guild.id)) return;
+      await syncLicensedTraderDirectory(guild);
+    })().catch(error => {
       logError("Licensed Trader directory update failed.", error, {
         guildId: guild.id,
         guildName: guild.name
