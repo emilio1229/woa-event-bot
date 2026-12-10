@@ -90,6 +90,8 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
       pageIndex * TRADERS_PER_MESSAGE,
       (pageIndex + 1) * TRADERS_PER_MESSAGE
     );
+    const banner = new EmbedBuilder()
+      .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Registered_Traders__Fantasy_Guild_Banner.png");
     const header = new EmbedBuilder()
       .setColor(DIRECTORY_COLOR)
       .setTitle("🏪 WIZARDS OF ARK | TRADING REGISTRY")
@@ -112,7 +114,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
         .setFooter({ text: "RUNEBOUND MERCHANT" })
     );
 
-    pages.push([header, ...traderEmbeds]);
+    pages.push([banner, header, ...traderEmbeds]);
   }
 
   return pages;
@@ -143,9 +145,9 @@ function readDirectoryPageIndex(message: Message, guildId: string): number | nul
 
   // Marker-free recovery for current directory posts: derive the page from
   // the first trader ordinal in the embed footer. Empty directories are page 0.
-  const header = message.embeds[0];
-  if (header?.title === "🏪 WIZARDS OF ARK | TRADING REGISTRY") {
-    const firstTraderFooter = message.embeds.slice(1).find(embed =>
+  const header = message.embeds.find(embed => embed.title === "🏪 WIZARDS OF ARK | TRADING REGISTRY");
+  if (header) {
+    const firstTraderFooter = message.embeds.slice(2).find(embed =>
       embed.footer?.text?.startsWith("APPROVED TRADER • ")
     )?.footer?.text;
     if (!firstTraderFooter) return 0;
@@ -214,7 +216,7 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
       if (pageIndex === null) continue;
       markedMessages += 1;
       recoveredPages.add(pageIndex);
-      for (const embed of message.embeds.slice(1)) {
+      for (const embed of message.embeds.slice(2)) {
         const match = embed.description?.match(/^<@!?(\d+)>$/);
         if (match) visibleTraderIds.add(match[1]);
       }
@@ -260,7 +262,7 @@ export async function refreshLicensedTraderDirectoryCount(guild: Guild, actorId:
       : null) ?? recovered.get(pageIndex) ?? null;
     if (!message || message.embeds.length === 0) continue;
     await message.edit({
-      embeds: [pages[pageIndex][0], ...message.embeds.slice(1)],
+      embeds: [pages[pageIndex][0], pages[pageIndex][1], ...message.embeds.slice(2)],
       allowedMentions: { parse: [] }
     });
   }
