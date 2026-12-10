@@ -14,6 +14,26 @@ const DIRECTORY_MARKER = "WOA-LTD:";
 const TRADERS_PER_MESSAGE = 9;
 const DIRECTORY_COLOR = 0x7c3aed;
 
+// Opcode 8 (Request Guild Members) is heavily rate-limited by Discord.
+// Hydrate the member cache once per process; later directory syncs use the
+// cache maintained by GuildMembers gateway events instead of requesting all
+// guild members again.
+const hydratedGuilds = new Set<string>();
+const memberHydrationInFlight = new Map<string, Promise<void>>();
+
+async function ensureGuildMembersLoaded(guild: Guild): Promise<void> {
+  if (hydratedGuilds.has(guild.id)) return;
+  const pending = memberHydrationInFlight.get(guild.id);
+  if (pending) return pending;
+
+  const hydration = guild.members.fetch()
+    .then(() => { hydratedGuilds.add(guild.id); })
+    .finally(() => { memberHydrationInFlight.delete(guild.id); });
+
+  memberHydrationInFlight.set(guild.id, hydration);
+  return hydration;
+}
+
 export type LicensedTraderDirectoryAction = {
   at: string;
   action: string;
@@ -186,7 +206,7 @@ export async function setLicensedTraderDirectoryAutoSync(
 }
 
 export async function getLicensedTraderDirectoryOverview(guild: Guild) {
-  await Promise.all([guild.roles.fetch(), guild.channels.fetch(), guild.members.fetch()]);
+  await Promise.all([guild.roles.fetch(), guild.channels.fetch(), ensureGuildMembersLoaded(guild)]);
 
   const channel = guild.channels.cache.find(
     (candidate): candidate is TextChannel =>
