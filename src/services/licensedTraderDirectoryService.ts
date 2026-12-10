@@ -297,7 +297,7 @@ export async function syncLicensedTraderDirectory(
   const existingState = await getLicensedTraderDirectoryState(guild.id);
   if (!options.manual && existingState?.autoSyncEnabled === false) return;
 
-  await Promise.all([guild.roles.fetch(), guild.channels.fetch(), guild.members.fetch()]);
+  // Do not issue Gateway Opcode 8 from directory actions. The bot startup reconciliation\n  // and GuildMembers events maintain the member cache used for role filtering.\n  await Promise.all([guild.roles.fetch(), guild.channels.fetch()]);
 
   const channel = guild.channels.cache.find(
     (candidate): candidate is TextChannel =>
