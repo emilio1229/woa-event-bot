@@ -1060,7 +1060,7 @@ async function showAdminAccess(interaction: ButtonInteraction | StringSelectMenu
     : [];
   const lines = list.slice(0, 25).map(member => "• " + member.toString() + " — High Wizards");
   const embed = new EmbedBuilder().setColor(0x7B2CBF).setTitle("🛡️ HIGH WIZARDS DIRECTORY").setDescription(highWizardsRole
-    ? "**" + list.length + " active members** currently hold the **High Wizards** role.\\n\\n" + (lines.join("\\n") || "No members currently hold the High Wizards role.") + (list.length > 25 ? "\\n\\nShowing the first 25 members." : "") + "\\n\\nSelect a member below to inspect their assigned roles."
+    ? "**" + list.length + " active members** currently hold the **High Wizards** role.\n\n" + (lines.join("\n") || "No members currently hold the High Wizards role.") + (list.length > 25 ? "\n\nShowing the first 25 members." : "") + "\n\nSelect a member below to inspect their assigned roles."
     : "⚠️ I couldn't find a role named **High Wizards** in this server. Create that role or check its exact name.");
   const rows: (ActionRowBuilder<StringSelectMenuBuilder> | ActionRowBuilder<ButtonBuilder>)[] = [];
   if (list.length) {
