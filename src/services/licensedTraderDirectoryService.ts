@@ -130,7 +130,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
           name: member.displayName || member.user.username,
           iconURL: member.displayAvatarURL({ size: 128 })
         })
-        .setDescription("🪄 **LICENSED TRADER**\n\n" + member.toString())
+        .setDescription("🪄 **LICENSED TRADER**\n\n" + member.displayName.replace(/@/g, "＠"))
         .setFooter({ text: "RUNEBOUND MERCHANT" })
     );
 
