@@ -201,7 +201,30 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
 
 export async function refreshLicensedTraderDirectoryCount(guild: Guild, actorId: string) {
   const overview = await getLicensedTraderDirectoryOverview(guild);
-  await recordAction(guild.id, "Trader count refreshed", actorId, overview.members.length + " active traders", {
+  if (!overview.channel) throw new Error("The approved-traders channel was not found.");
+
+  const pages = buildDirectoryPages(guild.id, overview.members);
+  const recentMessages = await overview.channel.messages.fetch({ limit: 100 });
+  const recovered = new Map<number, Message>();
+  for (const message of recentMessages.values()) {
+    if (message.author.id !== guild.client.user?.id) continue;
+    const pageIndex = readDirectoryPageIndex(message, guild.id);
+    if (pageIndex !== null) recovered.set(pageIndex, message);
+  }
+
+  for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
+    const storedId = overview.state?.messageIds[pageIndex];
+    const message = (storedId
+      ? await overview.channel.messages.fetch(storedId).catch(() => null)
+      : null) ?? recovered.get(pageIndex) ?? null;
+    if (!message || message.embeds.length === 0) continue;
+    await message.edit({
+      embeds: [pages[pageIndex][0], ...message.embeds.slice(1)],
+      allowedMentions: { parse: [] }
+    });
+  }
+
+  await recordAction(guild.id, "Trader count refreshed", actorId, overview.members.length + " active traders; roster entries unchanged", {
     traderCount: overview.members.length,
     pageCount: overview.expectedPages
   });
@@ -210,7 +233,7 @@ export async function refreshLicensedTraderDirectoryCount(guild: Guild, actorId:
 
 export async function syncLicensedTraderDirectory(
   guild: Guild,
-  options: { manual?: boolean; forceRebuild?: boolean; actorId?: string; action?: string } = {}
+  options: { manual?: boolean; forceRebuild?: boolean; repairOnly?: boolean; actorId?: string; action?: string } = {}
 ): Promise<void> {
   const existingState = await getLicensedTraderDirectoryState(guild.id);
   if (!options.manual && existingState?.autoSyncEnabled === false) return;
@@ -283,10 +306,12 @@ export async function syncLicensedTraderDirectory(
     if (!message) message = recoveredMessages.get(pageIndex) ?? null;
 
     if (message) {
-      await message.edit({
-        embeds: pages[pageIndex],
-        allowedMentions: { parse: [] }
-      });
+      if (!options.repairOnly) {
+        await message.edit({
+          embeds: pages[pageIndex],
+          allowedMentions: { parse: [] }
+        });
+      }
     } else {
       message = await channel.send({
         embeds: pages[pageIndex],
