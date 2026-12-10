@@ -110,7 +110,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
           name: member.displayName || member.user.username,
           iconURL: member.displayAvatarURL({ size: 128 })
         })
-        .setDescription("🪄 **LICENSED TRADER**")
+        .setDescription("🪄 **LICENSED TRADER**\n\n" + member.toString())
         .setFooter({ text: "RUNEBOUND MERCHANT" })
     );
 
@@ -129,7 +129,7 @@ function invisibleDirectoryMarker(guildId: string, pageIndex: number): string {
     .replace(/1/g, "\u200C");
 }
 
-function readDirectoryPageIndex(message: Message, guildId: string): number | null {
+function readDirectoryPageIndex(message: Message, guildId: string, orderedMemberIds: string[] = []): number | null {
   const prefix = DIRECTORY_MARKER + guildId + ":";
   const invisibleBits = message.content.replace(/\u200B/g, "0").replace(/\u200C/g, "1");
   if (invisibleBits.length > 0 && invisibleBits.length % 16 === 0 && /^[01]+$/.test(invisibleBits)) {
@@ -143,18 +143,14 @@ function readDirectoryPageIndex(message: Message, guildId: string): number | nul
     }
   }
 
-  // Marker-free recovery for current directory posts: derive the page from
-  // the first trader ordinal in the embed footer. Empty directories are page 0.
   const header = message.embeds.find(embed => embed.title === "🏪 WIZARDS OF ARK | TRADING REGISTRY");
   if (header) {
-    const firstTraderFooter = message.embeds.slice(2).find(embed =>
-      embed.footer?.text?.startsWith("APPROVED TRADER • ")
-    )?.footer?.text;
-    if (!firstTraderFooter) return 0;
-    const ordinal = Number.parseInt(firstTraderFooter.split("•").at(-1)?.trim() ?? "", 10);
-    if (Number.isInteger(ordinal) && ordinal > 0) {
-      return Math.floor((ordinal - 1) / TRADERS_PER_MESSAGE);
-    }
+    const firstTraderId = message.embeds.slice(2)
+      .map(embed => embed.description?.match(/<@!?(\d+)>/)?.[1])
+      .find((id): id is string => Boolean(id));
+    if (!firstTraderId) return 0;
+    const ordinal = orderedMemberIds.indexOf(firstTraderId);
+    if (ordinal >= 0) return Math.floor(ordinal / TRADERS_PER_MESSAGE);
   }
 
   // Legacy recovery for directory posts created before the marker was hidden.
@@ -212,7 +208,7 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
     const recentMessages = await channel.messages.fetch({ limit: 100 });
     for (const message of recentMessages.values()) {
       if (message.author.id !== guild.client.user?.id) continue;
-      const pageIndex = readDirectoryPageIndex(message, guild.id);
+      const pageIndex = readDirectoryPageIndex(message, guild.id, members.map(member => member.id));
       if (pageIndex === null) continue;
       markedMessages += 1;
       recoveredPages.add(pageIndex);
@@ -251,7 +247,7 @@ export async function refreshLicensedTraderDirectoryCount(guild: Guild, actorId:
   const recovered = new Map<number, Message>();
   for (const message of recentMessages.values()) {
     if (message.author.id !== guild.client.user?.id) continue;
-    const pageIndex = readDirectoryPageIndex(message, guild.id);
+    const pageIndex = readDirectoryPageIndex(message, guild.id, overview.members.map(member => member.id));
     if (pageIndex !== null) recovered.set(pageIndex, message);
   }
 
