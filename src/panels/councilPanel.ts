@@ -358,14 +358,14 @@ async function handleLicensedTraderDirectory(interaction: ButtonInteraction, act
       await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: "Manual sync" });
       notice = "✅ Manual directory sync completed.";
     } else if (action === "repair") {
-      await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: "Directory messages repaired" });
-      notice = "🛠️ Repair completed. Existing pages were reconciled and missing pages recovered.";
+      await syncLicensedTraderDirectory(guild, { manual: true, repairOnly: true, actorId: interaction.user.id, action: "Directory messages repaired" });
+      notice = "🛠️ Repair completed. Missing pages were recovered and duplicate/stale pages cleaned up; existing trader entries were left unchanged.";
     } else if (action === "rebuild:confirm") {
       await syncLicensedTraderDirectory(guild, { manual: true, forceRebuild: true, actorId: interaction.user.id, action: "Directory rebuilt" });
       notice = "♻️ Rebuild completed. Fresh persistent messages have been published.";
     } else if (action === "count") {
       const overview = await refreshLicensedTraderDirectoryCount(guild, interaction.user.id);
-      notice = "🔢 Live count checked: **" + overview.members.length + " active Licensed Trader" + (overview.members.length === 1 ? "" : "s") + "**. Use Sync Now to publish roster changes.";
+      notice = "🔢 Public directory headers now show **" + overview.members.length + " active Licensed Trader" + (overview.members.length === 1 ? "" : "s") + "**. Trader entries were left unchanged; use Sync Now to refresh the roster.";
     } else if (action === "preview") {
       const overview = await getLicensedTraderDirectoryOverview(guild);
       const lines = overview.members.slice(0, 24).map((member, index) =>
