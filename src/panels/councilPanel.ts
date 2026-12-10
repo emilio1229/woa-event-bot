@@ -1049,6 +1049,9 @@ async function completeCommunityRaffleApproval(interaction: ButtonInteraction | 
 async function showAdminAccess(interaction: ButtonInteraction | StringSelectMenuInteraction) {
   const guild = interaction.guild;
   if (!guild) { await interaction.reply({ content: "This panel is only available inside the server.", flags: MessageFlags.Ephemeral }); return; }
+  // Acknowledge the component immediately so a full member fetch cannot
+  // exceed Discord's interaction response deadline.
+  await interaction.deferUpdate();
   const members = await guild.members.fetch();
   const admins = members.filter(member => !member.user.bot && (member.permissions.has(PermissionFlagsBits.Administrator) || member.roles.cache.some(role => env.councilRoleIds.includes(role.id))));
   const list = [...admins.values()].sort((a, b) => a.displayName.localeCompare(b.displayName));
@@ -1064,7 +1067,7 @@ async function showAdminAccess(interaction: ButtonInteraction | StringSelectMenu
     rows.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu));
   }
   rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔄 Refresh Admin List", COUNCIL_PREFIX + ":admin-access", ButtonStyle.Secondary), backButton()));
-  await updateCouncilPanel(interaction, { embeds: [embed], components: rows });
+  await interaction.editReply({ embeds: [embed], components: rows });
 }
 
 async function showBounties(interaction: ButtonInteraction) { const bounties = await bountyStore.getActive(interaction.guildId ?? ""); const description = bounties.length ? bounties.map(bounty => `📜 **${bounty.dinos.join(", ")}** — ${bounty.stats.join(", ")} ▸ 40–50`).join("\n") : "No active bounties."; await interaction.update({ embeds: [new EmbedBuilder().setTitle("📜 Bounties").setDescription(description)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("✨ Start Bounty", `${COUNCIL_PREFIX}:bounties:start`)), backButtonRow()] }); }
