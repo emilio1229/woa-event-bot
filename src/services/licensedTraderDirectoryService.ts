@@ -9,7 +9,7 @@ import { prisma } from "../database/prisma.js";
 import { logError, logInfo } from "../utils/logger.js";
 
 const TRADER_ROLE_NAME = "Licensed Trader";
-const DIRECTORY_CHANNEL_NAME = "approved-traders";
+const DIRECTORY_CHANNEL_NAME = "🏅➖approved-traders";
 const DIRECTORY_MARKER = "WOA-LTD:";
 const TRADERS_PER_MESSAGE = 9;
 const DIRECTORY_COLOR = 0x7c3aed;
