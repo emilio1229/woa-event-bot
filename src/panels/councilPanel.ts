@@ -283,6 +283,7 @@ function licensedTraderDirectoryRows(autoSyncEnabled: boolean) {
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       button(autoSyncEnabled ? "⏸ Pause Auto-Sync" : "▶ Resume Auto-Sync", COUNCIL_PREFIX + ":licensed-traders:toggle", autoSyncEnabled ? ButtonStyle.Danger : ButtonStyle.Success),
       button("🔄 Sync Now", COUNCIL_PREFIX + ":licensed-traders:sync"),
+      button("📣 Repost List", COUNCIL_PREFIX + ":licensed-traders:repost", ButtonStyle.Success),
       button("📊 View Status", COUNCIL_PREFIX + ":licensed-traders:status")
     ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -360,6 +361,9 @@ async function handleLicensedTraderDirectory(interaction: ButtonInteraction, act
     } else if (action === "sync") {
       await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: "Manual sync" });
       notice = "✅ Manual directory sync completed.";
+    } else if (action === "repost") {
+      await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: "Directory reposted" });
+      notice = "📣 The Licensed Trader list has been reposted or refreshed in this server's #approved-traders channel.";
     } else if (action === "repair") {
       await syncLicensedTraderDirectory(guild, { manual: true, repairOnly: true, actorId: interaction.user.id, action: "Directory messages repaired" });
       notice = "🛠️ Repair completed. Missing pages were recovered and duplicate/stale pages cleaned up; existing trader entries were left unchanged.";
