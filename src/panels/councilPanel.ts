@@ -314,7 +314,7 @@ async function licensedTraderDirectoryPayload(guild: NonNullable<ButtonInteracti
   ].filter(Boolean).join("\n");
   const status = new EmbedBuilder().setColor(0x7c3aed).setTitle("🪄 LICENSED TRADER DIRECTORY")
     .setDescription(description).setFooter({ text: "The Wizards of Ark • High Council Controls" }).setTimestamp();
-  return { embeds: detail ? [status, detail] : [status], components: licensedTraderDirectoryRows(enabled) };
+  return { embeds: detail ? [status, detail] : [status], components: licensedTraderDirectoryRows(enabled), allowedMentions: { parse: [] } };
 }
 
 async function showLicensedTraderDirectory(interaction: ButtonInteraction) {
