@@ -33,12 +33,22 @@ function parseHistory(raw: string | null | undefined): LicensedTraderDirectoryAc
   }
 }
 
+type DirectoryStateUpdates = {
+  autoSyncEnabled?: boolean;
+  channelId?: string;
+  messageIds?: string[];
+  traderCount?: number;
+  pageCount?: number;
+  lastSyncedAt?: Date;
+  lastError?: string | null;
+};
+
 async function recordAction(
   guildId: string,
   action: string,
   actorId: string | null,
   detail: string | null,
-  updates: Record<string, unknown> = {}
+  updates: DirectoryStateUpdates = {}
 ) {
   const current = await prisma.licensedTraderDirectoryState.findUnique({ where: { guildId } });
   const history = [...parseHistory(current?.history), {
@@ -241,17 +251,21 @@ export async function syncLicensedTraderDirectory(
   const state = await getLicensedTraderDirectoryState(guild.id);
   const recentMessages = await channel.messages.fetch({ limit: 100 });
   const recoveredMessages = new Map<number, Message>();
+  const recognizedMessages = new Map<string, Message>();
 
   for (const message of recentMessages.values()) {
     if (message.author.id !== guild.client.user?.id) continue;
     const pageIndex = readDirectoryPageIndex(message, guild.id);
-    if (pageIndex !== null) recoveredMessages.set(pageIndex, message);
+    if (pageIndex !== null) {
+      recoveredMessages.set(pageIndex, message);
+      recognizedMessages.set(message.id, message);
+    }
   }
 
   if (options.forceRebuild) {
     const oldIds = new Set([
       ...(state?.messageIds ?? []),
-      ...Array.from(recoveredMessages.values(), message => message.id)
+      ...Array.from(recognizedMessages.keys())
     ]);
     for (const oldId of oldIds) await channel.messages.delete(oldId).catch(() => null);
     recoveredMessages.clear();
@@ -285,7 +299,7 @@ export async function syncLicensedTraderDirectory(
 
   const oldMessageIds = new Set([
     ...(state?.messageIds ?? []),
-    ...Array.from(recoveredMessages.values(), message => message.id)
+    ...Array.from(recognizedMessages.keys())
   ]);
 
   for (const oldMessageId of oldMessageIds) {
