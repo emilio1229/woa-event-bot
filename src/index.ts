@@ -6,6 +6,8 @@ import { buildApiServer } from "./api/server.js";
 import { assertRuntimeEnv, env } from "./config/env.js";
 import { applyDatabaseSchema, closePostgresConnection, connectPostgres } from "./database/prisma.js";
 import { registerDiscordSyncHandlers } from "./events/discordSync.js";
+import { registerLicensedTraderDirectoryHandlers } from "./events/licensedTraderDirectory.js";
+import { syncAllLicensedTraderDirectories } from "./services/licensedTraderDirectoryService.js";
 import { enforceStartupGuildAllowlist, registerGuildCreateAccessControl } from "./events/guildAccessControl.js";
 import { registerInteractionCreateHandler } from "./events/interactionCreate.js";
 import { registerReadyHandler } from "./events/ready.js";
@@ -45,6 +47,7 @@ for (const command of commands) {
 }
 
 registerDiscordSyncHandlers(client);
+registerLicensedTraderDirectoryHandlers(client);
 registerGuildCreateAccessControl(client);
 registerReadyHandler(client);
 registerInteractionCreateHandler(client);
@@ -102,6 +105,7 @@ try {
   await once(client, Events.ClientReady);
   await enforceStartupGuildAllowlist(client);
   await reconcileDiscordToDatabase(client);
+  await syncAllLicensedTraderDirectories(client.guilds.cache.values());
   await startApiServer();
 } catch (error) {
   logError("Application startup failed.", error);

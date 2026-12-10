@@ -53,6 +53,15 @@ model DiscordSyncState {
   @@index([status])
 }
 
+model LicensedTraderDirectoryState {
+  guildId      String   @id
+  channelId    String
+  messageIds   String[] @default([])
+  lastSyncedAt DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
 model AdminTimezone {
   guildId       String
   discordUserId String
