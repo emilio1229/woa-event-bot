@@ -90,8 +90,6 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
       pageIndex * TRADERS_PER_MESSAGE,
       (pageIndex + 1) * TRADERS_PER_MESSAGE
     );
-    const marker = DIRECTORY_MARKER + guildId + ":" + pageIndex;
-
     const header = new EmbedBuilder()
       .setColor(DIRECTORY_COLOR)
       .setTitle("🪄 Licensed Trader Directory")
@@ -100,9 +98,6 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
           ? "There are currently no active Licensed Traders."
           : "**" + members.length + " active Licensed Trader" + (members.length === 1 ? "" : "s") + "**\nBrowse the approved traders of the Wizards of Ark."
       )
-      .setFooter({
-        text: "Wizards of Ark • Page " + (pageIndex + 1) + "/" + pageCount + " • " + marker
-      })
       .setTimestamp();
 
     const traderEmbeds = pageMembers.map(member =>
@@ -110,9 +105,8 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
         .setColor(DIRECTORY_COLOR)
         .setAuthor({
           name: member.displayName || member.user.username,
-          iconURL: member.displayAvatarURL({ size: 64 })
+          iconURL: member.displayAvatarURL({ size: 128 })
         })
-        .setDescription("<@" + member.id + ">")
     );
 
     pages.push([header, ...traderEmbeds]);
@@ -121,18 +115,38 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
   return pages;
 }
 
+function invisibleDirectoryMarker(guildId: string, pageIndex: number): string {
+  const marker = DIRECTORY_MARKER + guildId + ":" + pageIndex;
+  return Array.from(marker)
+    .map(character => character.charCodeAt(0).toString(2).padStart(16, "0"))
+    .join("")
+    .replace(/0/g, "\u200B")
+    .replace(/1/g, "\u200C");
+}
+
 function readDirectoryPageIndex(message: Message, guildId: string): number | null {
   const prefix = DIRECTORY_MARKER + guildId + ":";
+  const invisibleBits = message.content.replace(/\u200B/g, "0").replace(/\u200C/g, "1");
+  if (invisibleBits.length > 0 && invisibleBits.length % 16 === 0 && /^[01]+$/.test(invisibleBits)) {
+    let decoded = "";
+    for (let index = 0; index < invisibleBits.length; index += 16) {
+      decoded += String.fromCharCode(Number.parseInt(invisibleBits.slice(index, index + 16), 2));
+    }
+    if (decoded.startsWith(prefix)) {
+      const pageIndex = Number.parseInt(decoded.slice(prefix.length), 10);
+      if (Number.isInteger(pageIndex) && pageIndex >= 0) return pageIndex;
+    }
+  }
+
+  // Legacy recovery for directory posts created before the marker was hidden.
   for (const embed of message.embeds) {
     const footer = embed.footer?.text ?? "";
     const markerPosition = footer.lastIndexOf(prefix);
     if (markerPosition < 0) continue;
-
     const rawIndex = footer.slice(markerPosition + prefix.length).trim();
     const pageIndex = Number.parseInt(rawIndex, 10);
     if (Number.isInteger(pageIndex) && pageIndex >= 0) return pageIndex;
   }
-
   return null;
 }
 
@@ -318,12 +332,14 @@ export async function syncLicensedTraderDirectory(
     if (message) {
       if (!options.repairOnly) {
         await message.edit({
+          content: invisibleDirectoryMarker(guild.id, pageIndex),
           embeds: pages[pageIndex],
           allowedMentions: { parse: [] }
         });
       }
     } else {
       message = await channel.send({
+        content: invisibleDirectoryMarker(guild.id, pageIndex),
         embeds: pages[pageIndex],
         allowedMentions: { parse: [] }
       });
