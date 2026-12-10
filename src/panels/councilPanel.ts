@@ -513,12 +513,13 @@ async function handleCouncilRoleSelect(interaction: RoleSelectMenuInteraction) {
 
 async function handleCouncilStringSelect(interaction: StringSelectMenuInteraction) {
   if (interaction.customId === "woa:council:admin-access:member") {
-    const member = await interaction.guild?.members.fetch(interaction.values[0]).catch(() => null);
-    if (!member || member.user.bot || !(member.permissions.has(PermissionFlagsBits.Administrator) || member.roles.cache.some(role => env.councilRoleIds.includes(role.id)))) { await showAdminAccess(interaction); return; }
-    const councilRoles = member.roles.cache.filter(role => env.councilRoleIds.includes(role.id)).map(role => role.name);
+    const guild = interaction.guild;
+    const highWizardsRole = guild?.roles.cache.find(role => role.name.toLowerCase() === "high wizards");
+    const member = await guild?.members.fetch(interaction.values[0]).catch(() => null);
+    if (!member || member.user.bot || !highWizardsRole || !member.roles.cache.has(highWizardsRole.id)) { await showAdminAccess(interaction); return; }
     const allRoles = member.roles.cache.filter(role => role.id !== interaction.guildId).map(role => role.name);
-    const embed = new EmbedBuilder().setColor(0x7B2CBF).setTitle("🛡️ ADMIN ACCESS DETAILS").setDescription(member.toString() + "\n\n**Discord Administrator:** " + (member.permissions.has(PermissionFlagsBits.Administrator) ? "Yes" : "No") + "\n**Configured Council roles:** " + (councilRoles.join(", ") || "None") + "\n**All assigned roles:** " + (allRoles.join(", ") || "None") + "\n\nThis directory is read-only and reflects current Discord permissions.");
-    await interaction.update({ embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Admin Directory", "woa:council:admin-access", ButtonStyle.Secondary), backButton())] });
+    const embed = new EmbedBuilder().setColor(0x7B2CBF).setTitle("🛡️ HIGH WIZARDS ACCESS DETAILS").setDescription(member.toString() + "\n\n**High Wizards role:** Yes\n**All assigned roles:** " + (allRoles.join(", ") || "None") + "\n\nThis directory lists members holding the High Wizards role.");
+    await interaction.update({ embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ High Wizards Directory", "woa:council:admin-access", ButtonStyle.Secondary), backButton())] });
     return;
   }
 
@@ -1052,18 +1053,18 @@ async function showAdminAccess(interaction: ButtonInteraction | StringSelectMenu
   // Acknowledge the component immediately so a full member fetch cannot
   // exceed Discord's interaction response deadline.
   await interaction.deferUpdate();
+  const highWizardsRole = guild.roles.cache.find(role => role.name.toLowerCase() === "high wizards");
   const members = await guild.members.fetch();
-  const admins = members.filter(member => !member.user.bot && (member.permissions.has(PermissionFlagsBits.Administrator) || member.roles.cache.some(role => env.councilRoleIds.includes(role.id))));
-  const list = [...admins.values()].sort((a, b) => a.displayName.localeCompare(b.displayName));
-  const lines = list.slice(0, 25).map(member => {
-    const isAdmin = member.permissions.has(PermissionFlagsBits.Administrator);
-    const council = member.roles.cache.filter(role => env.councilRoleIds.includes(role.id)).map(role => role.name);
-    return "• " + member.toString() + " — " + (isAdmin ? "Administrator" : "") + (isAdmin && council.length ? " + " : "") + council.join(", ");
-  });
-  const embed = new EmbedBuilder().setColor(0x7B2CBF).setTitle("🛡️ COUNCIL ACCESS DIRECTORY").setDescription("**" + list.length + " active members** currently have Administrator permissions or a configured Council role.\n\n" + (lines.join("\n") || "No administrators or Council members were found.") + (list.length > 25 ? "\n\nShowing the first 25 members." : "") + "\n\nSelect a member below to inspect their current Discord access.");
+  const list = highWizardsRole
+    ? [...members.values()].filter(member => !member.user.bot && member.roles.cache.has(highWizardsRole.id)).sort((a, b) => a.displayName.localeCompare(b.displayName))
+    : [];
+  const lines = list.slice(0, 25).map(member => "• " + member.toString() + " — High Wizards");
+  const embed = new EmbedBuilder().setColor(0x7B2CBF).setTitle("🛡️ HIGH WIZARDS DIRECTORY").setDescription(highWizardsRole
+    ? "**" + list.length + " active members** currently hold the **High Wizards** role.\\n\\n" + (lines.join("\\n") || "No members currently hold the High Wizards role.") + (list.length > 25 ? "\\n\\nShowing the first 25 members." : "") + "\\n\\nSelect a member below to inspect their assigned roles."
+    : "⚠️ I couldn't find a role named **High Wizards** in this server. Create that role or check its exact name.");
   const rows: (ActionRowBuilder<StringSelectMenuBuilder> | ActionRowBuilder<ButtonBuilder>)[] = [];
   if (list.length) {
-    const menu = new StringSelectMenuBuilder().setCustomId(COUNCIL_PREFIX + ":admin-access:member").setPlaceholder("Select an admin or Council member").setMinValues(1).setMaxValues(1).addOptions(list.slice(0, 25).map(member => ({ label: member.displayName.slice(0, 100), value: member.id, description: member.permissions.has(PermissionFlagsBits.Administrator) ? "Discord Administrator" : "Configured Council role" })));
+    const menu = new StringSelectMenuBuilder().setCustomId(COUNCIL_PREFIX + ":admin-access:member").setPlaceholder("Select a High Wizards member").setMinValues(1).setMaxValues(1).addOptions(list.slice(0, 25).map(member => ({ label: member.displayName.slice(0, 100), value: member.id, description: "High Wizards role" })));
     rows.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu));
   }
   rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔄 Refresh Admin List", COUNCIL_PREFIX + ":admin-access", ButtonStyle.Secondary), backButton()));
