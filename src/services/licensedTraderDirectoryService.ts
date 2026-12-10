@@ -109,7 +109,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
           iconURL: member.displayAvatarURL({ size: 128 })
         })
         .setDescription("🪄 **LICENSED TRADER**")
-        .setFooter({ text: "APPROVED TRADER • " + String(pageIndex * TRADERS_PER_MESSAGE + index + 1).padStart(2, "0") })
+        .setFooter({ text: "APPROVED TRADER" })
     );
 
     pages.push([header, ...traderEmbeds]);
