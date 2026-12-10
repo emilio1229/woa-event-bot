@@ -128,6 +128,19 @@ This keeps administration consistent and prevents accidental bulk-ending of acti
 
 Posting destinations can be selected directly inside the Council workflow.
 
+## 🪄 Licensed Trader Directory
+
+The bot maintains the public trader roster automatically:
+
+- The role must be named exactly `Licensed Trader`.
+- The destination channel must be named exactly `approved-traders`.
+- The directory displays each trader's Discord display name and avatar, plus the active trader count.
+- Role additions/removals, member joins/leaves, and trader profile/avatar changes trigger an update.
+- Startup reconciliation rebuilds the roster and edits the existing directory messages instead of posting a fresh copy.
+- Large rosters are split across coordinated messages; stale extra pages are removed.
+
+The bot needs **View Channel**, **Read Message History**, **Send Messages**, and **Embed Links** in `#approved-traders`. The privileged **Server Members Intent** must be enabled for the bot application in the Discord Developer Portal; the client already requests this intent in code.
+
 ## 🧹 Cleanup
 
 The Council cleanup system can remove bot-authored Discord messages while leaving the underlying database records intact.
