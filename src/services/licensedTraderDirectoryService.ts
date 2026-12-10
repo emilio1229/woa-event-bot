@@ -317,7 +317,7 @@ export async function syncLicensedTraderDirectory(
 
   for (const message of recentMessages.values()) {
     if (message.author.id !== guild.client.user?.id) continue;
-    const pageIndex = readDirectoryPageIndex(message, guild.id);
+    const pageIndex = readDirectoryPageIndex(message, guild.id, members.map(member => member.id));
     if (pageIndex !== null) {
       recoveredMessages.set(pageIndex, message);
       recognizedMessages.set(message.id, message);
