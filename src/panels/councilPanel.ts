@@ -353,7 +353,10 @@ async function handleLicensedTraderDirectory(interaction: ButtonInteraction, act
       const state = await getLicensedTraderDirectoryState(guild.id);
       const enabled = !(state?.autoSyncEnabled ?? true);
       await setLicensedTraderDirectoryAutoSync(guild.id, enabled, interaction.user.id);
-      notice = enabled ? "🟢 Automatic directory updates are enabled again." : "⏸️ Automatic directory updates are paused. Manual sync and repair remain available.";
+      if (enabled) {
+        await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: "Auto-sync resumed" });
+      }
+      notice = enabled ? "🟢 Automatic directory updates are enabled again, and the directory has been synchronized." : "⏸️ Automatic directory updates are paused. Manual sync and repair remain available.";
     } else if (action === "sync") {
       await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: "Manual sync" });
       notice = "✅ Manual directory sync completed.";
