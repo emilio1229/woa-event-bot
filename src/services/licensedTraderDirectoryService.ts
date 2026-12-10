@@ -174,17 +174,25 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
   const expectedPages = Math.max(1, Math.ceil(members.length / TRADERS_PER_MESSAGE));
   let markedMessages = 0;
   const recoveredPages = new Set<number>();
+  const visibleTraderIds = new Set<string>();
   if (channel) {
     const recentMessages = await channel.messages.fetch({ limit: 100 });
     for (const message of recentMessages.values()) {
       if (message.author.id !== guild.client.user?.id) continue;
       const pageIndex = readDirectoryPageIndex(message, guild.id);
-      if (pageIndex !== null) {
-        markedMessages += 1;
-        recoveredPages.add(pageIndex);
+      if (pageIndex === null) continue;
+      markedMessages += 1;
+      recoveredPages.add(pageIndex);
+      for (const embed of message.embeds.slice(1)) {
+        const match = embed.description?.match(/^<@!?(\d+)>$/);
+        if (match) visibleTraderIds.add(match[1]);
       }
     }
   }
+
+  const expectedTraderIds = new Set(members.map(member => member.id));
+  const missingTraderEntries = Array.from(expectedTraderIds).filter(id => !visibleTraderIds.has(id)).length;
+  const extraTraderEntries = Array.from(visibleTraderIds).filter(id => !expectedTraderIds.has(id)).length;
 
   return {
     channel,
@@ -195,7 +203,9 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
     foundPages: recoveredPages.size,
     markedMessages,
     missingPages: Math.max(0, expectedPages - recoveredPages.size),
-    duplicateMessages: Math.max(0, markedMessages - recoveredPages.size)
+    duplicateMessages: Math.max(0, markedMessages - recoveredPages.size),
+    missingTraderEntries,
+    extraTraderEntries
   };
 }
 
