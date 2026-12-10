@@ -514,7 +514,7 @@ async function handleCouncilRoleSelect(interaction: RoleSelectMenuInteraction) {
 async function handleCouncilStringSelect(interaction: StringSelectMenuInteraction) {
   if (interaction.customId === "woa:council:admin-access:member") {
     const guild = interaction.guild;
-    const highWizardsRole = guild?.roles.cache.find(role => role.name.toLowerCase() === "high wizards");
+    const highWizardsRole = guild?.roles.cache.get("1459963312895955064");
     const member = await guild?.members.fetch(interaction.values[0]).catch(() => null);
     if (!member || member.user.bot || !highWizardsRole || !member.roles.cache.has(highWizardsRole.id)) { await showAdminAccess(interaction); return; }
     const allRoles = member.roles.cache.filter(role => role.id !== interaction.guildId).map(role => role.name);
@@ -1053,7 +1053,7 @@ async function showAdminAccess(interaction: ButtonInteraction | StringSelectMenu
   // Acknowledge the component immediately so a full member fetch cannot
   // exceed Discord's interaction response deadline.
   await interaction.deferUpdate();
-  const highWizardsRole = guild.roles.cache.find(role => role.name.toLowerCase() === "high wizards");
+  const highWizardsRole = guild.roles.cache.get("1459963312895955064");
   const members = await guild.members.fetch();
   const list = highWizardsRole
     ? [...members.values()].filter(member => !member.user.bot && member.roles.cache.has(highWizardsRole.id)).sort((a, b) => a.displayName.localeCompare(b.displayName))
