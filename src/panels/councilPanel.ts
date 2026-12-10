@@ -388,12 +388,16 @@ async function handleLicensedTraderDirectory(interaction: ButtonInteraction, act
           { name: "Found Pages", value: String(overview.foundPages), inline: true },
           { name: "Missing Pages", value: String(overview.missingPages), inline: true },
           { name: "Duplicate Messages", value: String(overview.duplicateMessages), inline: true },
+          { name: "Missing Trader Entries", value: String(overview.missingTraderEntries), inline: true },
+          { name: "Stale Trader Entries", value: String(overview.extraTraderEntries), inline: true },
           { name: "Role", value: overview.role ? "<@&" + overview.role.id + ">" : "Not found", inline: true },
           { name: "Channel", value: overview.channel ? "<#" + overview.channel.id + ">" : "Not found", inline: true }
         )
         .setDescription(overview.missingPages || overview.duplicateMessages
-          ? "⚠️ The directory may need repair. Use Repair Messages to reconcile it."
-          : "✅ The visible directory pages match the expected page count.");
+          ? "⚠️ Directory messages need structural repair. Use Repair Messages."
+          : overview.missingTraderEntries || overview.extraTraderEntries
+            ? "⚠️ Trader entries do not match current role assignments. Use Sync Now to refresh the roster."
+            : "✅ Directory messages and trader entries match current role assignments.");
       notice = "Audit completed using current Discord membership and directory messages.";
     } else if (action === "history") {
       const history = await getLicensedTraderDirectoryHistory(guild.id);
