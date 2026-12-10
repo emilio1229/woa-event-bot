@@ -202,7 +202,7 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
     expectedPages,
     foundPages: recoveredPages.size,
     markedMessages,
-    missingPages: Math.max(0, expectedPages - recoveredPages.size),
+    missingPages: Array.from({ length: expectedPages }, (_, index) => index).filter(index => !recoveredPages.has(index)).length,
     duplicateMessages: Math.max(0, markedMessages - recoveredPages.size),
     missingTraderEntries,
     extraTraderEntries
