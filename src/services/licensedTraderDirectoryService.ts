@@ -14,6 +14,63 @@ const DIRECTORY_MARKER = "WOA-LTD:";
 const TRADERS_PER_MESSAGE = 9;
 const DIRECTORY_COLOR = 0x7c3aed;
 
+export type LicensedTraderDirectoryAction = {
+  at: string;
+  action: string;
+  actorId: string | null;
+  detail: string | null;
+};
+
+function parseHistory(raw: string | null | undefined): LicensedTraderDirectoryAction[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item): item is LicensedTraderDirectoryAction =>
+      Boolean(item && typeof item === "object" && "at" in item && "action" in item)
+    ) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function recordAction(
+  guildId: string,
+  action: string,
+  actorId: string | null,
+  detail: string | null,
+  updates: Record<string, unknown> = {}
+) {
+  const current = await prisma.licensedTraderDirectoryState.findUnique({ where: { guildId } });
+  const history = [...parseHistory(current?.history), {
+    at: new Date().toISOString(),
+    action,
+    actorId,
+    detail
+  }].slice(-12);
+
+  await prisma.licensedTraderDirectoryState.upsert({
+    where: { guildId },
+    create: {
+      guildId,
+      channelId: current?.channelId ?? "",
+      messageIds: current?.messageIds ?? [],
+      autoSyncEnabled: current?.autoSyncEnabled ?? true,
+      traderCount: current?.traderCount ?? 0,
+      pageCount: current?.pageCount ?? 0,
+      history: JSON.stringify(history),
+      lastAction: action,
+      lastActorId: actorId,
+      ...updates
+    },
+    update: {
+      history: JSON.stringify(history),
+      lastAction: action,
+      lastActorId: actorId,
+      ...updates
+    }
+  });
+}
+
 function buildDirectoryPages(guildId: string, members: GuildMember[]) {
   const pageCount = Math.max(1, Math.ceil(members.length / TRADERS_PER_MESSAGE));
   const pages: EmbedBuilder[][] = [];
@@ -69,8 +126,86 @@ function readDirectoryPageIndex(message: Message, guildId: string): number | nul
   return null;
 }
 
-export async function syncLicensedTraderDirectory(guild: Guild): Promise<void> {
-  await Promise.all([guild.roles.fetch(), guild.channels.fetch()]);
+export async function getLicensedTraderDirectoryState(guildId: string) {
+  return prisma.licensedTraderDirectoryState.findUnique({ where: { guildId } });
+}
+
+export async function isLicensedTraderDirectoryAutoSyncEnabled(guildId: string): Promise<boolean> {
+  const state = await getLicensedTraderDirectoryState(guildId);
+  return state?.autoSyncEnabled ?? true;
+}
+
+export async function setLicensedTraderDirectoryAutoSync(
+  guildId: string,
+  enabled: boolean,
+  actorId: string
+) {
+  await recordAction(guildId, enabled ? "Auto-sync resumed" : "Auto-sync paused", actorId, null, {
+    autoSyncEnabled: enabled
+  });
+  return getLicensedTraderDirectoryState(guildId);
+}
+
+export async function getLicensedTraderDirectoryOverview(guild: Guild) {
+  await Promise.all([guild.roles.fetch(), guild.channels.fetch(), guild.members.fetch()]);
+
+  const channel = guild.channels.cache.find(
+    (candidate): candidate is TextChannel =>
+      candidate instanceof TextChannel && candidate.name === DIRECTORY_CHANNEL_NAME
+  ) ?? null;
+  const role = guild.roles.cache.find(candidate => candidate.name === TRADER_ROLE_NAME) ?? null;
+  const members = role
+    ? Array.from(guild.members.cache.values())
+        .filter(member => !member.user.bot && member.roles.cache.has(role.id))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" }))
+    : [];
+
+  const state = await getLicensedTraderDirectoryState(guild.id);
+  const expectedPages = Math.max(1, Math.ceil(members.length / TRADERS_PER_MESSAGE));
+  let markedMessages = 0;
+  const recoveredPages = new Set<number>();
+  if (channel) {
+    const recentMessages = await channel.messages.fetch({ limit: 100 });
+    for (const message of recentMessages.values()) {
+      if (message.author.id !== guild.client.user?.id) continue;
+      const pageIndex = readDirectoryPageIndex(message, guild.id);
+      if (pageIndex !== null) {
+        markedMessages += 1;
+        recoveredPages.add(pageIndex);
+      }
+    }
+  }
+
+  return {
+    channel,
+    role,
+    members,
+    state,
+    expectedPages,
+    foundPages: recoveredPages.size,
+    markedMessages,
+    missingPages: Math.max(0, expectedPages - recoveredPages.size),
+    duplicateMessages: Math.max(0, markedMessages - recoveredPages.size)
+  };
+}
+
+export async function refreshLicensedTraderDirectoryCount(guild: Guild, actorId: string) {
+  const overview = await getLicensedTraderDirectoryOverview(guild);
+  await recordAction(guild.id, "Trader count refreshed", actorId, overview.members.length + " active traders", {
+    traderCount: overview.members.length,
+    pageCount: overview.expectedPages
+  });
+  return overview;
+}
+
+export async function syncLicensedTraderDirectory(
+  guild: Guild,
+  options: { manual?: boolean; forceRebuild?: boolean; actorId?: string; action?: string } = {}
+): Promise<void> {
+  const existingState = await getLicensedTraderDirectoryState(guild.id);
+  if (!options.manual && existingState?.autoSyncEnabled === false) return;
+
+  await Promise.all([guild.roles.fetch(), guild.channels.fetch(), guild.members.fetch()]);
 
   const channel = guild.channels.cache.find(
     (candidate): candidate is TextChannel =>
@@ -78,7 +213,11 @@ export async function syncLicensedTraderDirectory(guild: Guild): Promise<void> {
   );
 
   if (!channel) {
-    logError("Licensed Trader directory channel was not found.", new Error(DIRECTORY_CHANNEL_NAME), {
+    const error = new Error(DIRECTORY_CHANNEL_NAME);
+    await recordAction(guild.id, "Sync failed", options.actorId ?? null, "Channel approved-traders was not found", {
+      lastError: error.message
+    });
+    logError("Licensed Trader directory channel was not found.", error, {
       guildId: guild.id,
       expectedChannel: DIRECTORY_CHANNEL_NAME
     });
@@ -99,10 +238,7 @@ export async function syncLicensedTraderDirectory(guild: Guild): Promise<void> {
         .sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" }))
     : [];
 
-  const state = await prisma.licensedTraderDirectoryState.findUnique({
-    where: { guildId: guild.id }
-  });
-
+  const state = await getLicensedTraderDirectoryState(guild.id);
   const recentMessages = await channel.messages.fetch({ limit: 100 });
   const recoveredMessages = new Map<number, Message>();
 
@@ -112,18 +248,25 @@ export async function syncLicensedTraderDirectory(guild: Guild): Promise<void> {
     if (pageIndex !== null) recoveredMessages.set(pageIndex, message);
   }
 
+  if (options.forceRebuild) {
+    const oldIds = new Set([
+      ...(state?.messageIds ?? []),
+      ...Array.from(recoveredMessages.values(), message => message.id)
+    ]);
+    for (const oldId of oldIds) await channel.messages.delete(oldId).catch(() => null);
+    recoveredMessages.clear();
+  }
+
   const pages = buildDirectoryPages(guild.id, members);
   const updatedMessageIds: string[] = [];
 
   for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
-    const storedId = state?.messageIds[pageIndex];
+    const storedId = options.forceRebuild ? undefined : state?.messageIds[pageIndex];
     let message: Message<boolean> | null = storedId
       ? await channel.messages.fetch(storedId).catch(() => null)
       : null;
 
-    if (!message) {
-      message = recoveredMessages.get(pageIndex) ?? null;
-    }
+    if (!message) message = recoveredMessages.get(pageIndex) ?? null;
 
     if (message) {
       await message.edit({
@@ -150,19 +293,14 @@ export async function syncLicensedTraderDirectory(guild: Guild): Promise<void> {
     await channel.messages.delete(oldMessageId).catch(() => null);
   }
 
-  await prisma.licensedTraderDirectoryState.upsert({
-    where: { guildId: guild.id },
-    create: {
-      guildId: guild.id,
-      channelId: channel.id,
-      messageIds: updatedMessageIds,
-      lastSyncedAt: new Date()
-    },
-    update: {
-      channelId: channel.id,
-      messageIds: updatedMessageIds,
-      lastSyncedAt: new Date()
-    }
+  const action = options.action ?? (options.manual ? "Manual sync" : "Automatic sync");
+  await recordAction(guild.id, action, options.actorId ?? null, members.length + " active traders", {
+    channelId: channel.id,
+    messageIds: updatedMessageIds,
+    traderCount: members.length,
+    pageCount: pages.length,
+    lastSyncedAt: new Date(),
+    lastError: null
   });
 
   logInfo("Licensed Trader directory synchronized.", {
@@ -172,6 +310,11 @@ export async function syncLicensedTraderDirectory(guild: Guild): Promise<void> {
     pageCount: pages.length,
     channelId: channel.id
   });
+}
+
+export async function getLicensedTraderDirectoryHistory(guildId: string) {
+  const state = await getLicensedTraderDirectoryState(guildId);
+  return parseHistory(state?.history);
 }
 
 export async function syncAllLicensedTraderDirectories(guilds: Iterable<Guild>): Promise<void> {
