@@ -117,7 +117,7 @@ export async function syncLicensedTraderDirectory(guild: Guild): Promise<void> {
 
   for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
     const storedId = state?.messageIds[pageIndex];
-    let message = storedId
+    let message: Message | null = storedId
       ? await channel.messages.fetch(storedId).catch(() => null)
       : null;
 
