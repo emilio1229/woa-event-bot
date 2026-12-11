@@ -126,8 +126,11 @@ export async function setLicensedTraderAffiliation(guildId: string, userId: stri
 }
 
 function buildDirectoryPages(guildId: string, members: GuildMember[], affiliations: Record<string, string> = {}) {
-  // One unified embed per book page: shop headings and merchant names flow
-  // together instead of appearing as a stack of separate shop cards.
+  void guildId;
+  // A true single-embed book page: every shop and its merchants live in one
+  // continuous directory layout. Avatar links are intentionally omitted;
+  // Discord cannot display a different inline avatar for every merchant in
+  // one embed, and the links made the page visually cluttered.
   const groups = new Map<string, { label: string; members: GuildMember[] }>();
   for (const member of members) {
     const label = (affiliations[member.id] || "Independent Traders").trim() || "Independent Traders";
@@ -142,75 +145,77 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
   );
   for (const group of orderedGroups) {
     group.members.sort((a, b) =>
-      (a.displayName || a.user.username).localeCompare(
-        b.displayName || b.user.username,
-        undefined,
-        { sensitivity: "base" }
-      )
+      (a.displayName || a.user.username).localeCompare(b.displayName || b.user.username, undefined, { sensitivity: "base" })
     );
   }
 
-  const maxDescriptionLength = 3900;
-  const pageDescriptions: string[] = [];
-  let currentPage = "";
-
-  const addSection = (section: string) => {
-    const candidate = currentPage ? currentPage + "\n\n" + section : section;
-    if (candidate.length > maxDescriptionLength && currentPage) {
-      pageDescriptions.push(currentPage);
-      currentPage = section;
-    } else {
-      currentPage = candidate;
-    }
-  };
-
+  // Build complete shop sections first. Only very large rosters are split;
+  // normal shops remain intact and are never given a page of their own.
+  const shopSections: string[] = [];
   for (const group of orderedGroups) {
     const heading = group.label.toLocaleLowerCase() === "independent traders"
-      ? "🧙 **INDEPENDENT TRADERS**"
-      : "🏪 **" + group.label.toLocaleUpperCase() + "**";
-    let section = heading;
-    let hasRows = false;
+      ? "🧙 **Independent Traders**"
+      : "🏪 **" + group.label + "**";
+    let rows: string[] = [];
+    let sectionPart = 1;
+    let sectionLength = heading.length;
+    const flushSection = () => {
+      if (rows.length === 0) return;
+      const continuation = sectionPart > 1 ? " *(continued)*" : "";
+      shopSections.push(heading + continuation + "\\n" + rows.join("\\n"));
+      sectionPart += 1;
+      rows = [];
+      sectionLength = heading.length + 18;
+    };
 
     for (const member of group.members) {
-      const displayName = (member.displayName || member.user.username).replaceAll("\r", " ").replaceAll("\n", " ");
-      const row = "• " + displayName;
-      const candidate = section + "\n" + row;
-
-      if (candidate.length > maxDescriptionLength && hasRows) {
-        addSection(section);
-        section = heading + " *(continued)*\n" + row;
-        hasRows = true;
-      } else {
-        section = candidate;
-        hasRows = true;
-      }
+      const displayName = (member.displayName || member.user.username)
+        .replace(/\\s+/g, " ")
+        .trim();
+      const row = "　• " + displayName;
+      if (rows.length > 0 && sectionLength + row.length + 1 > 3200) flushSection();
+      rows.push(row);
+      sectionLength += row.length + 1;
     }
-    addSection(section);
+    if (rows.length > 0) flushSection();
   }
 
-  if (currentPage) pageDescriptions.push(currentPage);
-  if (pageDescriptions.length === 0) {
-    pageDescriptions.push(
-      "✨ **The marketplace roster is currently empty.**\n\nLicensed Traders will appear here automatically when they receive the approved role."
-    );
+  // Discord embed descriptions cap at 4,096 characters. Keep a safe margin
+  // for section separators and avoid splitting a shop unless that shop itself
+  // exceeds the available space.
+  const descriptions: string[] = [];
+  let current = "";
+  for (const section of shopSections) {
+    const candidate = current ? current + "\\n\\n" + section : section;
+    if (current && candidate.length > 3800) {
+      descriptions.push(current);
+      current = section;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) descriptions.push(current);
+  if (descriptions.length === 0) {
+    descriptions.push("✨ **The marketplace roster is currently empty.**\\n\\nLicensed Traders will appear here automatically when they receive the approved role.");
   }
 
-  return pageDescriptions.map((description, pageIndex) =>
-    new EmbedBuilder()
+  const pageCount = descriptions.length;
+  return descriptions.map((description, pageIndex) => {
+    const embed = new EmbedBuilder()
       .setColor(DIRECTORY_COLOR)
       .setTitle("📖 WIZARDS OF ARK | TRADING REGISTRY")
       .setDescription(
+        "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\\n\\n" +
         description +
-        "\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
-        "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**"
+        "\\n\\n━━━━━━━━━━━━━━━━━━━━\\n📖 **PAGE " + (pageIndex + 1) + " OF " + pageCount + "**"
       )
       .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Registered_Traders__Fantasy_Guild_Banner.png")
-      .setFooter({
-        text: "WIZARDS OF ARK • PAGE " + (pageIndex + 1) + " OF " + pageDescriptions.length + " • OFFICIAL TRADER REGISTRY"
-      })
-      .setTimestamp()
-  );
+      .setFooter({ text: "WIZARDS OF ARK • OFFICIAL TRADER REGISTRY" })
+      .setTimestamp();
+    return [embed];
+  });
 }
+
 function buildDirectoryComponents(guildId: string, pageIndex: number, pageCount: number) {
   if (pageCount <= 1) return [];
   return [new ActionRowBuilder<ButtonBuilder>().addComponents(
