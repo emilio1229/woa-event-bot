@@ -151,7 +151,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
           name: member.displayName || member.user.username,
           iconURL: member.displayAvatarURL({ size: 128 })
         })
-        .setDescription("🪄 **LICENSED TRADER**\n\n" + member.displayName.replace(/@/g, "＠"))
+        .setDescription("🪄 **LICENSED TRADER**\n\n<@" + member.id + ">\n\n🏷️ **TRIBE / SHOP**\n" + (affiliations[member.id] || "Not listed yet"))
         .setFooter({ text: "WIZARDS OF ARK • APPROVED MERCHANT" })
     );
 
@@ -254,7 +254,7 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
       markedMessages += 1;
       recoveredPages.add(pageIndex);
       for (const embed of message.embeds.slice(2)) {
-        const match = embed.description?.match(/^<@!?(\d+)>$/);
+        const match = embed.description?.match(/<@!?(\d+)>/);
         if (match) visibleTraderIds.add(match[1]);
       }
     }
