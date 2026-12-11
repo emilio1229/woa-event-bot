@@ -135,10 +135,10 @@ The bot maintains the public trader roster automatically:
 - The role must be named exactly `Licensed Trader`.
 - The destination channel must be named exactly `approved-traders`.
 - The directory is presented as one clean, book-style embed per page, with the WOA banner, active trader count, and shop sections grouped together.
-- Each shop appears once as a heading, with its merchants listed directly beneath it; independent traders have their own section.
-- Trader names are displayed without @mentions. Individual avatar links are omitted to keep the single-page layout clean because Discord embeds cannot show multiple distinct inline avatars in one embed.
+- Each shop appears as a distinct, consistently spaced embed field, with its merchants listed directly beneath the heading; independent traders have their own section.
+- Trader names are displayed without @mentions. Individual avatars are omitted to keep the single-embed layout clean.
 - Council members can set or clear each trader's Tribe / Shop affiliation from the Licensed Traders panel; traders cannot edit their own listing.
-- Previous / Next controls navigate the book when the roster spans multiple pages; shops stay together unless a shop roster is too large for one page.
+- Previous / Next controls navigate the book when the roster spans multiple pages; shops stay together unless a shop roster is too large for one field.
 - Role additions/removals, member joins/leaves, and trader profile/avatar changes trigger an update.
 - Startup reconciliation rebuilds the roster and edits the existing directory messages instead of posting a fresh copy.
 
