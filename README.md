@@ -134,7 +134,9 @@ The bot maintains the public trader roster automatically:
 
 - The role must be named exactly `Licensed Trader`.
 - The destination channel must be named exactly `approved-traders`.
-- The directory displays each trader's Discord display name and avatar, plus the active trader count.
+- The directory displays each trader's Discord identity and avatar, Tribe / Shop affiliation, plus the active trader count.
+- Council members can set or clear each trader's Tribe / Shop affiliation from the Licensed Traders panel; traders cannot edit their own listing.
+- Each directory message stays within Discord's 10-embed limit, with eight trader entries per page.
 - Role additions/removals, member joins/leaves, and trader profile/avatar changes trigger an update.
 - Startup reconciliation rebuilds the roster and edits the existing directory messages instead of posting a fresh copy.
 - Large rosters are split across coordinated messages; stale extra pages are removed.
