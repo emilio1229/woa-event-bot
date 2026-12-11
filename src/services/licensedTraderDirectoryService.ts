@@ -1,6 +1,10 @@
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   EmbedBuilder,
   TextChannel,
+  type ButtonInteraction,
   type Guild,
   type GuildMember,
   type Message
@@ -123,42 +127,61 @@ export async function setLicensedTraderAffiliation(guildId: string, userId: stri
 }
 
 function buildDirectoryPages(guildId: string, members: GuildMember[], affiliations: Record<string, string> = {}) {
-  const pageCount = Math.max(1, Math.ceil(members.length / TRADERS_PER_MESSAGE));
+  // Sort by shop, then display name, so shop members stay together across pages.
+  const orderedMembers = [...members].sort((a, b) => {
+    const shopA = (affiliations[a.id] || "Independent Traders").trim().toLocaleLowerCase();
+    const shopB = (affiliations[b.id] || "Independent Traders").trim().toLocaleLowerCase();
+    return shopA.localeCompare(shopB, undefined, { sensitivity: "base" }) ||
+      (a.displayName || a.user.username).localeCompare(b.displayName || b.user.username, undefined, { sensitivity: "base" });
+  });
+  const pageCount = Math.max(1, Math.ceil(orderedMembers.length / TRADERS_PER_MESSAGE));
   const pages: EmbedBuilder[][] = [];
 
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
-    const pageMembers = members.slice(
-      pageIndex * TRADERS_PER_MESSAGE,
-      (pageIndex + 1) * TRADERS_PER_MESSAGE
-    );
+    const pageMembers = orderedMembers.slice(pageIndex * TRADERS_PER_MESSAGE, (pageIndex + 1) * TRADERS_PER_MESSAGE);
     const banner = new EmbedBuilder()
       .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Registered_Traders__Fantasy_Guild_Banner.png");
     const header = new EmbedBuilder()
       .setColor(DIRECTORY_COLOR)
       .setTitle("🏪 WIZARDS OF ARK | TRADING REGISTRY")
       .setDescription(
-        members.length === 0
-          ? "✨ **The marketplace roster is currently empty.**\n\nLicensed Traders will appear here automatically when they receive the approved role."
-          : "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\n\nWelcome to the official Wizards of Ark trading registry. Browse the approved members of our community marketplace below."
+        orderedMembers.length === 0
+          ? "✨ **The marketplace roster is currently empty.**\\n\\nLicensed Traders will appear here automatically when they receive the approved role."
+          : "🪄 **" + orderedMembers.length + " ACTIVE LICENSED TRADER" + (orderedMembers.length === 1 ? "" : "S") + "**\\n\\nWelcome to the official Wizards of Ark trading registry. Browse approved merchants grouped by their Tribe / Shop.\\n\\n📖 **Page " + (pageIndex + 1) + " of " + pageCount + "**"
       )
       .setFooter({ text: "WIZARDS OF ARK • OFFICIAL TRADER REGISTRY" })
       .setTimestamp();
 
-    const traderEmbeds = pageMembers.map((member, index) =>
+    const traderEmbeds = pageMembers.map(member =>
       new EmbedBuilder()
         .setColor(DIRECTORY_COLOR)
         .setAuthor({
           name: member.displayName || member.user.username,
           iconURL: member.displayAvatarURL({ size: 128 })
         })
-        .setDescription("🪄 **LICENSED TRADER**\n\n🏷️ **TRIBE / SHOP**\n" + (affiliations[member.id] || "Not listed yet"))
+        .setDescription("🪄 **LICENSED TRADER**\\n\\n🏷️ **TRIBE / SHOP**\\n" + (affiliations[member.id] || "Independent Trader"))
         .setFooter({ text: "WIZARDS OF ARK • APPROVED MERCHANT" })
     );
 
     pages.push([banner, header, ...traderEmbeds]);
   }
-
   return pages;
+}
+
+function buildDirectoryComponents(guildId: string, pageIndex: number, pageCount: number) {
+  if (pageCount <= 1) return [];
+  return [new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId("woa:ltd:page:" + guildId + ":" + Math.max(0, pageIndex - 1))
+      .setLabel("◀ Previous")
+      .setStyle(ButtonStyle.Secondary)
+      .setDisabled(pageIndex <= 0),
+    new ButtonBuilder()
+      .setCustomId("woa:ltd:page:" + guildId + ":" + Math.min(pageCount - 1, pageIndex + 1))
+      .setLabel("Next ▶")
+      .setStyle(ButtonStyle.Primary)
+      .setDisabled(pageIndex >= pageCount - 1)
+  )];
 }
 
 function invisibleDirectoryMarker(guildId: string, pageIndex: number): string {
@@ -301,7 +324,9 @@ export async function refreshLicensedTraderDirectoryCount(guild: Guild, actorId:
       : null) ?? recovered.get(pageIndex) ?? null;
     if (!message || message.embeds.length === 0) continue;
     await message.edit({
-      embeds: [pages[pageIndex][0], pages[pageIndex][1], ...message.embeds.slice(2)],
+      content: invisibleDirectoryMarker(guild.id, pageIndex),
+      embeds: pages[pageIndex],
+      components: buildDirectoryComponents(guild.id, pageIndex, pages.length),
       allowedMentions: { parse: [] }
     });
   }
@@ -378,33 +403,35 @@ export async function syncLicensedTraderDirectory(
 
   const pages = buildDirectoryPages(guild.id, members, parseAffiliations(state?.affiliations));
   const updatedMessageIds: string[] = [];
+  const existingDirectoryMessage = options.forceRebuild
+    ? null
+    : (state?.messageIds[0]
+        ? await channel.messages.fetch(state.messageIds[0]).catch(() => null)
+        : null) ?? recoveredMessages.get(0) ?? recoveredMessages.values().next().value ?? null;
+  const existingPageIndex = existingDirectoryMessage
+    ? readDirectoryPageIndex(existingDirectoryMessage, guild.id, members.map(member => member.id)) ?? 0
+    : 0;
+  const pageIndex = Math.min(Math.max(0, existingPageIndex), pages.length - 1);
+  let directoryMessage: Message<boolean> | null = existingDirectoryMessage;
 
-  for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
-    const storedId = options.forceRebuild ? undefined : state?.messageIds[pageIndex];
-    let message: Message<boolean> | null = storedId
-      ? await channel.messages.fetch(storedId).catch(() => null)
-      : null;
-
-    if (!message) message = recoveredMessages.get(pageIndex) ?? null;
-
-    if (message) {
-      if (!options.repairOnly) {
-        await message.edit({
-          content: "",
-          embeds: pages[pageIndex],
-          allowedMentions: { parse: [] }
-        });
-      }
-    } else {
-      message = await channel.send({
-        content: "",
+  if (directoryMessage) {
+    if (!options.repairOnly) {
+      await directoryMessage.edit({
+        content: invisibleDirectoryMarker(guild.id, pageIndex),
         embeds: pages[pageIndex],
+        components: buildDirectoryComponents(guild.id, pageIndex, pages.length),
         allowedMentions: { parse: [] }
       });
     }
-
-    updatedMessageIds.push(message.id);
+  } else {
+    directoryMessage = await channel.send({
+      content: invisibleDirectoryMarker(guild.id, 0),
+      embeds: pages[0],
+      components: buildDirectoryComponents(guild.id, 0, pages.length),
+      allowedMentions: { parse: [] }
+    });
   }
+  updatedMessageIds.push(directoryMessage.id);
 
   const oldMessageIds = new Set([
     ...(state?.messageIds ?? []),
@@ -433,6 +460,31 @@ export async function syncLicensedTraderDirectory(
     pageCount: pages.length,
     channelId: channel.id
   });
+}
+
+export async function handleLicensedTraderDirectoryPage(interaction: ButtonInteraction): Promise<boolean> {
+  const match = interaction.customId.match(/^woa:ltd:page:(\\d+):(\\d+)$/);
+  if (!match) return false;
+  if (!interaction.guild || interaction.guild.id !== match[1]) {
+    await interaction.reply({ content: "This directory control belongs to another server.", ephemeral: true });
+    return true;
+  }
+  await interaction.deferUpdate();
+  const overview = await getLicensedTraderDirectoryOverview(interaction.guild);
+  const pages = buildDirectoryPages(interaction.guild.id, overview.members, parseAffiliations(overview.state?.affiliations));
+  const requestedPage = Number(match[2]);
+  const pageIndex = Math.min(Math.max(0, requestedPage), pages.length - 1);
+  await interaction.message.edit({
+    content: invisibleDirectoryMarker(interaction.guild.id, pageIndex),
+    embeds: pages[pageIndex],
+    components: buildDirectoryComponents(interaction.guild.id, pageIndex, pages.length),
+    allowedMentions: { parse: [] }
+  });
+  await prisma.licensedTraderDirectoryState.updateMany({
+    where: { guildId: interaction.guild.id },
+    data: { messageIds: [interaction.message.id], pageCount: pages.length }
+  });
+  return true;
 }
 
 export async function getLicensedTraderDirectoryHistory(guildId: string) {
