@@ -127,80 +127,83 @@ export async function setLicensedTraderAffiliation(guildId: string, userId: stri
 }
 
 function buildDirectoryPages(guildId: string, members: GuildMember[], affiliations: Record<string, string> = {}) {
-  // Build shop groups first. Small shops stay intact on one page whenever
-  // possible; only a shop larger than one page is split across pages.
-  const groups = new Map<string, GuildMember[]>();
+  // The page is a directory spread: one shop section per embed, with all
+  // merchants from that shop listed together instead of one embed per trader.
+  const groups = new Map<string, { label: string; members: GuildMember[] }>();
   for (const member of members) {
     const label = (affiliations[member.id] || "Independent Traders").trim() || "Independent Traders";
     const key = label.toLocaleLowerCase();
-    const group = groups.get(key) ?? [];
-    group.push(member);
+    const group = groups.get(key) ?? { label, members: [] };
+    group.members.push(member);
     groups.set(key, group);
   }
 
-  const orderedGroups = [...groups.entries()].sort(([labelA], [labelB]) =>
-    labelA.localeCompare(labelB, undefined, { sensitivity: "base" })
+  const orderedGroups = [...groups.values()].sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, { sensitivity: "base" })
   );
-  for (const [, group] of orderedGroups) {
-    group.sort((a, b) =>
+  for (const group of orderedGroups) {
+    group.members.sort((a, b) =>
       (a.displayName || a.user.username).localeCompare(b.displayName || b.user.username, undefined, { sensitivity: "base" })
     );
   }
 
-  const pageMembers: GuildMember[][] = [];
-  let currentPage: GuildMember[] = [];
-  for (const [, group] of orderedGroups) {
-    if (group.length <= TRADERS_PER_MESSAGE) {
-      if (currentPage.length > 0 && currentPage.length + group.length > TRADERS_PER_MESSAGE) {
-        pageMembers.push(currentPage);
-        currentPage = [];
+  // Keep each shop together. Only split a shop if its roster exceeds the
+  // practical size of a single Discord embed.
+  const shopSections: EmbedBuilder[] = [];
+  for (const group of orderedGroups) {
+    const chunks: GuildMember[][] = [];
+    let chunk: GuildMember[] = [];
+    let length = 0;
+    for (const member of group.members) {
+      const displayName = member.displayName || member.user.username;
+      const row = "• **" + displayName + "** ([avatar](" + member.displayAvatarURL({ size: 128 }) + "))";
+      if (chunk.length >= 24 || length + row.length + 1 > 3800) {
+        chunks.push(chunk);
+        chunk = [];
+        length = 0;
       }
-      currentPage.push(...group);
-      continue;
+      chunk.push(member);
+      length += row.length + 1;
     }
+    if (chunk.length > 0 || chunks.length === 0) chunks.push(chunk);
 
-    if (currentPage.length > 0) {
-      pageMembers.push(currentPage);
-      currentPage = [];
-    }
-    for (let offset = 0; offset < group.length; offset += TRADERS_PER_MESSAGE) {
-      const chunk = group.slice(offset, offset + TRADERS_PER_MESSAGE);
-      if (chunk.length === TRADERS_PER_MESSAGE) {
-        pageMembers.push(chunk);
-      } else {
-        currentPage = chunk;
-      }
-    }
+    chunks.forEach((shopMembers, partIndex) => {
+      const isIndependent = group.label.toLocaleLowerCase() === "independent traders";
+      const title = isIndependent ? "🧙 Independent Traders" : "🏪 " + group.label;
+      const description = shopMembers.length
+        ? shopMembers.map(member => {
+            const displayName = member.displayName || member.user.username;
+            return "• **" + displayName + "** ([avatar](" + member.displayAvatarURL({ size: 128 }) + "))";
+          }).join("\n")
+        : "No licensed merchants are currently listed.";
+      shopSections.push(
+        new EmbedBuilder()
+          .setColor(DIRECTORY_COLOR)
+          .setTitle(title + (chunks.length > 1 ? " • Continued " + (partIndex + 1) : ""))
+          .setDescription(description)
+          .setFooter({ text: "WIZARDS OF ARK • " + shopMembers.length + " LICENSED MERCHANT" + (shopMembers.length === 1 ? "" : "S") })
+      );
+    });
   }
-  if (currentPage.length > 0 || pageMembers.length === 0) pageMembers.push(currentPage);
 
-  const pageCount = pageMembers.length;
+  const shopsPerPage = 8;
+  const pageCount = Math.max(1, Math.ceil(shopSections.length / shopsPerPage));
   const pages: EmbedBuilder[][] = [];
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
     const banner = new EmbedBuilder()
       .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Registered_Traders__Fantasy_Guild_Banner.png");
     const header = new EmbedBuilder()
       .setColor(DIRECTORY_COLOR)
-      .setTitle("🏪 WIZARDS OF ARK | TRADING REGISTRY")
+      .setTitle("📖 WIZARDS OF ARK | TRADING REGISTRY")
       .setDescription(
         members.length === 0
           ? "✨ **The marketplace roster is currently empty.**\n\nLicensed Traders will appear here automatically when they receive the approved role."
-          : "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\n\nWelcome to the official Wizards of Ark trading registry. Browse approved merchants grouped by their Tribe / Shop.\n\n📖 **Page " + (pageIndex + 1) + " of " + pageCount + "**"
+          : "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\n\nBrowse the marketplace by Tribe / Shop. Merchants from each shop are kept together.\n\n📖 **Page " + (pageIndex + 1) + " of " + pageCount + " • " + shopSections.length + " SHOP SECTION" + (shopSections.length === 1 ? "" : "S") + "**"
       )
       .setFooter({ text: "WIZARDS OF ARK • OFFICIAL TRADER REGISTRY" })
       .setTimestamp();
-
-    const traderEmbeds = pageMembers[pageIndex].map(member =>
-      new EmbedBuilder()
-        .setColor(DIRECTORY_COLOR)
-        .setAuthor({
-          name: member.displayName || member.user.username,
-          iconURL: member.displayAvatarURL({ size: 128 })
-        })
-        .setDescription("🪄 **LICENSED TRADER**\n\n🏷️ **TRIBE / SHOP**\n" + (affiliations[member.id] || "Independent Trader"))
-        .setFooter({ text: "WIZARDS OF ARK • APPROVED MERCHANT" })
-    );
-    pages.push([banner, header, ...traderEmbeds]);
+    const sections = shopSections.slice(pageIndex * shopsPerPage, (pageIndex + 1) * shopsPerPage);
+    pages.push([banner, header, ...sections]);
   }
   return pages;
 }
