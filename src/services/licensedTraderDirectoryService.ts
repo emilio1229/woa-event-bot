@@ -465,7 +465,7 @@ export async function syncLicensedTraderDirectory(
 }
 
 export async function handleLicensedTraderDirectoryPage(interaction: ButtonInteraction): Promise<boolean> {
-  const match = interaction.customId.match(/^woa:ltd:page:(\\d+):(\\d+)$/);
+  const match = interaction.customId.match(/^woa:ltd:page:(\d+):(\d+)$/);
   if (!match) return false;
   if (!interaction.guild || interaction.guild.id !== match[1]) {
     await interaction.reply({ content: "This directory control belongs to another server.", ephemeral: true });
