@@ -11,7 +11,7 @@ import { logError, logInfo } from "../utils/logger.js";
 const TRADER_ROLE_NAME = "Licensed Trader";
 const DIRECTORY_CHANNEL_NAME = "🏅➖approved-traders";
 const DIRECTORY_MARKER = "WOA-LTD:";
-const TRADERS_PER_MESSAGE = 9;
+const TRADERS_PER_MESSAGE = 8;
 const DIRECTORY_COLOR = 0x7c3aed;
 
 // Opcode 8 (Request Guild Members) is heavily rate-limited by Discord.
@@ -101,7 +101,28 @@ async function recordAction(
   });
 }
 
-function buildDirectoryPages(guildId: string, members: GuildMember[]) {
+function parseAffiliations(raw: string | null | undefined): Record<string, string> {
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  } catch { return {}; }
+}
+
+export async function setLicensedTraderAffiliation(guildId: string, userId: string, affiliation: string, actorId: string) {
+  const current = await getLicensedTraderDirectoryState(guildId);
+  const affiliations = parseAffiliations(current?.affiliations);
+  if (affiliation) affiliations[userId] = affiliation; else delete affiliations[userId];
+  await prisma.licensedTraderDirectoryState.upsert({
+    where: { guildId },
+    create: { guildId, channelId: "", affiliations: JSON.stringify(affiliations) },
+    update: { affiliations: JSON.stringify(affiliations) }
+  });
+  await recordAction(guildId, affiliation ? "Trader affiliation updated" : "Trader affiliation cleared", actorId, userId + (affiliation ? ": " + affiliation : ""));
+}
+
+function buildDirectoryPages(guildId: string, members: GuildMember[], affiliations: Record<string, string> = {}) {
   const pageCount = Math.max(1, Math.ceil(members.length / TRADERS_PER_MESSAGE));
   const pages: EmbedBuilder[][] = [];
 
@@ -131,7 +152,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[]) {
           iconURL: member.displayAvatarURL({ size: 128 })
         })
         .setDescription("🪄 **LICENSED TRADER**\n\n" + member.displayName.replace(/@/g, "＠"))
-        .setFooter({ text: "RUNEBOUND MERCHANT" })
+        .setFooter({ text: "WIZARDS OF ARK • APPROVED MERCHANT" })
     );
 
     pages.push([banner, header, ...traderEmbeds]);
@@ -262,7 +283,7 @@ export async function refreshLicensedTraderDirectoryCount(guild: Guild, actorId:
   const overview = await getLicensedTraderDirectoryOverview(guild);
   if (!overview.channel) throw new Error("The approved-traders channel was not found.");
 
-  const pages = buildDirectoryPages(guild.id, overview.members);
+  const pages = buildDirectoryPages(guild.id, overview.members, parseAffiliations(overview.state?.affiliations));
   const recentMessages = await overview.channel.messages.fetch({ limit: 100 });
   const recovered = new Map<number, Message>();
   for (const message of recentMessages.values()) {
@@ -353,7 +374,7 @@ export async function syncLicensedTraderDirectory(
     recoveredMessages.clear();
   }
 
-  const pages = buildDirectoryPages(guild.id, members);
+  const pages = buildDirectoryPages(guild.id, members, parseAffiliations(state?.affiliations));
   const updatedMessageIds: string[] = [];
 
   for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
