@@ -10,6 +10,7 @@ import { handleRiddleAutoControls } from "../panels/riddleAutoControls.js";
 import { handleInteraction as handleLegacyInteraction } from "../interactionCreate.js";
 import { logError } from "../utils/logger.js";
 import { handleArcaneInteraction } from "../arcane/panel.js";
+import { handleLicensedTraderDirectoryPage } from "../services/licensedTraderDirectoryService.js";
 
 export function registerInteractionCreateHandler(client: BotClient) {
   client.on(Events.InteractionCreate, async interaction => {
@@ -23,6 +24,10 @@ export function registerInteractionCreateHandler(client: BotClient) {
 
         await command.execute(interaction);
         return;
+      }
+
+      if (interaction.isButton() && interaction.customId.startsWith("woa:ltd:page:")) {
+        if (await handleLicensedTraderDirectoryPage(interaction)) return;
       }
 
       // Riddle handlers must receive the interaction before any generic defer.
