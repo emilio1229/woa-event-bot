@@ -592,7 +592,7 @@ async function handleCouncilModal(interaction: ModalSubmitInteraction) {
     const affiliation = interaction.fields.getTextInputValue("affiliation").trim().replace(/@/g, "＠");
     await setLicensedTraderAffiliation(guild.id, userId, affiliation, interaction.user.id);
     await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: affiliation ? "Trader affiliation published" : "Trader affiliation removed" });
-    await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setColor(0x7c3aed).setTitle("✅ TRADER AFFILIATION SAVED").setDescription(`${member} — **${affiliation || "Affiliation cleared"}**\\n\\nThe public Approved Traders directory has been refreshed.`)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏷️ Edit Another", `${COUNCIL_PREFIX}:licensed-traders:affiliation`), button("◀ Trader Directory", `${COUNCIL_PREFIX}:licensed-traders`, ButtonStyle.Secondary))], allowedMentions: { parse: [] } });
+    await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setColor(0x7c3aed).setTitle("✅ TRADER AFFILIATION SAVED").setDescription(`${member} — **${affiliation || "Affiliation cleared"}**\n\nThe public Approved Traders directory has been refreshed.`)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏷️ Edit Another", `${COUNCIL_PREFIX}:licensed-traders:affiliation`), button("◀ Trader Directory", `${COUNCIL_PREFIX}:licensed-traders`, ButtonStyle.Secondary))], allowedMentions: { parse: [] } });
     return;
   }
   if (id === `${COUNCIL_PREFIX}:configuration:timezone:custom:${interaction.user.id}`) {
