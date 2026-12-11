@@ -162,7 +162,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
     const flushSection = () => {
       if (rows.length === 0) return;
       const continuation = sectionPart > 1 ? " *(continued)*" : "";
-      shopSections.push(heading + continuation + "\\n" + rows.join("\\n"));
+      shopSections.push(heading + continuation + "\n" + rows.join("\n"));
       sectionPart += 1;
       rows = [];
       sectionLength = heading.length + 18;
@@ -170,7 +170,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
 
     for (const member of group.members) {
       const displayName = (member.displayName || member.user.username)
-        .replace(/\\s+/g, " ")
+        .replace(/\s+/g, " ")
         .trim();
       const row = "　• " + displayName;
       if (rows.length > 0 && sectionLength + row.length + 1 > 3200) flushSection();
@@ -186,7 +186,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
   const descriptions: string[] = [];
   let current = "";
   for (const section of shopSections) {
-    const candidate = current ? current + "\\n\\n" + section : section;
+    const candidate = current ? current + "\n\n" + section : section;
     if (current && candidate.length > 3800) {
       descriptions.push(current);
       current = section;
@@ -196,7 +196,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
   }
   if (current) descriptions.push(current);
   if (descriptions.length === 0) {
-    descriptions.push("✨ **The marketplace roster is currently empty.**\\n\\nLicensed Traders will appear here automatically when they receive the approved role.");
+    descriptions.push("✨ **The marketplace roster is currently empty.**\n\nLicensed Traders will appear here automatically when they receive the approved role.");
   }
 
   const pageCount = descriptions.length;
@@ -205,9 +205,9 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
       .setColor(DIRECTORY_COLOR)
       .setTitle("📖 WIZARDS OF ARK | TRADING REGISTRY")
       .setDescription(
-        "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\\n\\n" +
+        "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\n\n" +
         description +
-        "\\n\\n━━━━━━━━━━━━━━━━━━━━\\n📖 **PAGE " + (pageIndex + 1) + " OF " + pageCount + "**"
+        "\n\n━━━━━━━━━━━━━━━━━━━━\n📖 **PAGE " + (pageIndex + 1) + " OF " + pageCount + "**"
       )
       .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Registered_Traders__Fantasy_Guild_Banner.png")
       .setFooter({ text: "WIZARDS OF ARK • OFFICIAL TRADER REGISTRY" })
