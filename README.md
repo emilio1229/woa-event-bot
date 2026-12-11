@@ -139,7 +139,6 @@ The bot maintains the public trader roster automatically:
 - Each directory message stays within Discord's 10-embed limit, with eight trader entries per page.
 - Role additions/removals, member joins/leaves, and trader profile/avatar changes trigger an update.
 - Startup reconciliation rebuilds the roster and edits the existing directory messages instead of posting a fresh copy.
-- Large rosters are split across coordinated messages; stale extra pages are removed.
 
 The bot needs **View Channel**, **Read Message History**, **Send Messages**, and **Embed Links** in `#approved-traders`. The privileged **Server Members Intent** must be enabled for the bot application in the Discord Developer Portal; the client already requests this intent in code.
 
