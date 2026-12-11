@@ -146,8 +146,8 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
       .setTitle("🏪 WIZARDS OF ARK | TRADING REGISTRY")
       .setDescription(
         orderedMembers.length === 0
-          ? "✨ **The marketplace roster is currently empty.**\\n\\nLicensed Traders will appear here automatically when they receive the approved role."
-          : "🪄 **" + orderedMembers.length + " ACTIVE LICENSED TRADER" + (orderedMembers.length === 1 ? "" : "S") + "**\\n\\nWelcome to the official Wizards of Ark trading registry. Browse approved merchants grouped by their Tribe / Shop.\\n\\n📖 **Page " + (pageIndex + 1) + " of " + pageCount + "**"
+          ? "✨ **The marketplace roster is currently empty.**\n\nLicensed Traders will appear here automatically when they receive the approved role."
+          : "🪄 **" + orderedMembers.length + " ACTIVE LICENSED TRADER" + (orderedMembers.length === 1 ? "" : "S") + "**\n\nWelcome to the official Wizards of Ark trading registry. Browse approved merchants grouped by their Tribe / Shop.\n\n📖 **Page " + (pageIndex + 1) + " of " + pageCount + "**"
       )
       .setFooter({ text: "WIZARDS OF ARK • OFFICIAL TRADER REGISTRY" })
       .setTimestamp();
@@ -159,7 +159,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
           name: member.displayName || member.user.username,
           iconURL: member.displayAvatarURL({ size: 128 })
         })
-        .setDescription("🪄 **LICENSED TRADER**\\n\\n🏷️ **TRIBE / SHOP**\\n" + (affiliations[member.id] || "Independent Trader"))
+        .setDescription("🪄 **LICENSED TRADER**\n\n🏷️ **TRIBE / SHOP**\n" + (affiliations[member.id] || "Independent Trader"))
         .setFooter({ text: "WIZARDS OF ARK • APPROVED MERCHANT" })
     );
 
