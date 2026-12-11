@@ -40,7 +40,7 @@ import { buildRiddlePanel } from "./riddlePanel.js";
 import { handleArcaneCouncilPanel } from "../arcane/council.js";
 import { listPendingCommunityEvents, listApprovedCommunityEvents, getCommunityEvent, reviewCommunityEvent } from "../services/communityEventService.js";
 import { listPendingCommunityRaffles, getCommunityRaffle, reviewCommunityRaffle, approveCommunityRaffle } from "../services/communityRaffleService.js";
-import { getLicensedTraderDirectoryHistory, getLicensedTraderDirectoryOverview, getLicensedTraderDirectoryState, refreshLicensedTraderDirectoryCount, setLicensedTraderDirectoryAutoSync, syncLicensedTraderDirectory } from "../services/licensedTraderDirectoryService.js";
+import { getLicensedTraderDirectoryHistory, getLicensedTraderDirectoryOverview, getLicensedTraderDirectoryState, refreshLicensedTraderDirectoryCount, setLicensedTraderDirectoryAutoSync, setLicensedTraderAffiliation, syncLicensedTraderDirectory } from "../services/licensedTraderDirectoryService.js";
 
 export const COUNCIL_PREFIX = "woa:council";
 const BOUNTY_STATS = ["Health", "Stamina", "Oxygen", "Food", "Weight", "Melee"] as const;
@@ -109,7 +109,18 @@ export async function handleCouncilPanel(interaction: Interaction) {
   if (!isCouncilMember(interaction)) { await interaction.reply({ content: "⛔ Only the High Council may use this control.", flags: MessageFlags.Ephemeral }); return true; }
   if (interaction.customId.startsWith("woa:council:arcane:")) { await handleArcaneCouncilPanel(interaction); return true; }
   if (interaction.isModalSubmit()) { await handleCouncilModal(interaction); return true; }
-  if (interaction.isUserSelectMenu()) { if (interaction.customId === `${COUNCIL_PREFIX}:sigil:user`) await openSigilAdjustment(interaction); else if (interaction.customId === `${COUNCIL_PREFIX}:sigil:balance:user`) await openSigilBalance(interaction); return true; }
+  if (interaction.isUserSelectMenu()) {
+    if (interaction.customId === `${COUNCIL_PREFIX}:sigil:user`) await openSigilAdjustment(interaction);
+    else if (interaction.customId === `${COUNCIL_PREFIX}:sigil:balance:user`) await openSigilBalance(interaction);
+    else if (interaction.customId === `${COUNCIL_PREFIX}:licensed-traders:affiliation:user`) {
+      const userId = interaction.values[0];
+      const modal = new ModalBuilder().setCustomId(`${COUNCIL_PREFIX}:licensed-traders:affiliation:modal:${userId}`).setTitle("Set Tribe / Shop");
+      const field = new TextInputBuilder().setCustomId("affiliation").setLabel("Tribe name or shop name").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(80).setPlaceholder("Example: The Arcane Outpost");
+      modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(field));
+      await interaction.showModal(modal);
+    }
+    return true;
+  }
   if (interaction.isRoleSelectMenu()) { await handleCouncilRoleSelect(interaction); return true; }
   if (interaction.isChannelSelectMenu()) { await handleCouncilChannelSelect(interaction); return true; }
   if (interaction.isStringSelectMenu()) { await handleCouncilStringSelect(interaction); return true; }
@@ -292,6 +303,7 @@ function licensedTraderDirectoryRows(autoSyncEnabled: boolean) {
       button("🛠️ Repair Messages", COUNCIL_PREFIX + ":licensed-traders:repair")
     ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🏷️ Set Tribe / Shop", COUNCIL_PREFIX + ":licensed-traders:affiliation"),
       button("🔢 Refresh Count", COUNCIL_PREFIX + ":licensed-traders:count"),
       button("📜 Sync History", COUNCIL_PREFIX + ":licensed-traders:history"),
       button("♻️ Rebuild Directory", COUNCIL_PREFIX + ":licensed-traders:rebuild", ButtonStyle.Secondary)
@@ -330,6 +342,12 @@ async function handleLicensedTraderDirectory(interaction: ButtonInteraction, act
   const guild = interaction.guild;
   if (!guild) {
     await interaction.update({ content: "This control is only available inside a server.", embeds: [], components: [backButtonRow()] });
+    return;
+  }
+
+  if (action === "affiliation") {
+    const menu = new UserSelectMenuBuilder().setCustomId(`${COUNCIL_PREFIX}:licensed-traders:affiliation:user`).setPlaceholder("Choose the Licensed Trader to update").setMinValues(1).setMaxValues(1);
+    await interaction.update({ embeds: [new EmbedBuilder().setColor(0x7c3aed).setTitle("🏷️ SET TRADER TRIBE / SHOP").setDescription("Select the trader whose public Tribe / Shop affiliation you want to set. Only Council members can edit this information.")], components: [new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(menu), new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Back", `${COUNCIL_PREFIX}:licensed-traders`, ButtonStyle.Secondary))] });
     return;
   }
 
@@ -563,6 +581,20 @@ async function handleCouncilStringSelect(interaction: StringSelectMenuInteractio
 
 async function handleCouncilModal(interaction: ModalSubmitInteraction) {
   const id = interaction.customId; const guild = interaction.guild; if (!guild) return;
+  if (id.startsWith(`${COUNCIL_PREFIX}:licensed-traders:affiliation:modal:`)) {
+    const userId = id.slice(`${COUNCIL_PREFIX}:licensed-traders:affiliation:modal:`.length);
+    const member = await guild.members.fetch(userId).catch(() => null);
+    const traderRole = guild.roles.cache.find(role => role.name === "Licensed Trader");
+    if (!member || !traderRole || !member.roles.cache.has(traderRole.id) || member.user.bot) {
+      await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setTitle("🏷️ Trader Affiliation").setDescription("❌ That member is not currently an approved Licensed Trader. No changes were made.")], components: [backButtonRow()] });
+      return;
+    }
+    const affiliation = interaction.fields.getTextInputValue("affiliation").trim().replace(/@/g, "＠");
+    await setLicensedTraderAffiliation(guild.id, userId, affiliation, interaction.user.id);
+    await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: affiliation ? "Trader affiliation published" : "Trader affiliation removed" });
+    await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setColor(0x7c3aed).setTitle("✅ TRADER AFFILIATION SAVED").setDescription(`${member} — **${affiliation || "Affiliation cleared"}**\\n\\nThe public Approved Traders directory has been refreshed.`)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏷️ Edit Another", `${COUNCIL_PREFIX}:licensed-traders:affiliation`), button("◀ Trader Directory", `${COUNCIL_PREFIX}:licensed-traders`, ButtonStyle.Secondary))], allowedMentions: { parse: [] } });
+    return;
+  }
   if (id === `${COUNCIL_PREFIX}:configuration:timezone:custom:${interaction.user.id}`) {
     const timezone = interaction.fields.getTextInputValue("timezone").trim();
     if (!timezone || !isValidIanaTimezone(timezone)) {
