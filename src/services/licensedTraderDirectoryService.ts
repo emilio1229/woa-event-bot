@@ -128,10 +128,8 @@ export async function setLicensedTraderAffiliation(guildId: string, userId: stri
 function buildDirectoryPages(guildId: string, members: GuildMember[], affiliations: Record<string, string> = {}) {
   void guildId;
 
-  // One Discord embed per book page. Shop names are embed field headings,
-  // so Discord renders each shop as a clean, consistently spaced section.
-  // Individual avatar links are omitted: they cannot be displayed as distinct
-  // inline avatars in one embed and made the directory harder to scan.
+  // A single polished book page: each shop is a distinct embed field.
+  // Discord cannot show a different inline avatar for every trader in one embed.
   const groups = new Map<string, { label: string; members: GuildMember[] }>();
   for (const member of members) {
     const label = (affiliations[member.id] || "Independent Traders").trim() || "Independent Traders";
@@ -154,23 +152,21 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
     );
   }
 
-  // Convert each shop into one or more fields. A normal shop always stays
-  // together; only a shop too large for Discord's 1,024-character field value
-  // limit is split into clearly marked continuation sections.
   const shopFields: Array<{ name: string; value: string }> = [];
   for (const group of orderedGroups) {
-    const baseName = group.label.toLocaleLowerCase() === "independent traders"
-      ? "🧙 Independent Traders"
-      : "🏪 " + group.label;
+    const isIndependent = group.label.toLocaleLowerCase() === "independent traders";
+    const heading = isIndependent
+      ? "✦ ━━ INDEPENDENT TRADERS ━━ ✦"
+      : "🏪  ✦ " + group.label.toLocaleUpperCase() + " ✦";
     let rows: string[] = [];
     let part = 1;
     let valueLength = 0;
 
     const flush = () => {
       if (rows.length === 0) return;
-      const suffix = part > 1 ? " — continued" : "";
+      const continuation = part > 1 ? "  (CONTINUED)" : "";
       shopFields.push({
-        name: (baseName + suffix).slice(0, 256),
+        name: (heading + continuation).slice(0, 256),
         value: rows.join("\n").slice(0, 1024)
       });
       part += 1;
@@ -183,7 +179,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 180);
-      const row = "• " + displayName;
+      const row = "　✧  " + displayName;
       if (rows.length > 0 && valueLength + row.length + 1 > 1000) flush();
       rows.push(row);
       valueLength += row.length + 1;
@@ -193,22 +189,21 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
 
   if (shopFields.length === 0) {
     shopFields.push({
-      name: "✨ The marketplace is waiting",
-      value: "Licensed Traders will appear here automatically when they receive the approved role."
+      name: "✦ ━━ THE MARKETPLACE AWAITS ━━ ✦",
+      value: "No licensed merchants are listed yet. Approved traders will appear here automatically."
     });
   }
 
-  // Discord allows up to 25 fields and 6,000 total embed characters.
-  // Keep a conservative budget for the title, intro, footer, and field headings.
+  // Leave ample room for the title, intro, banner, footer, and Discord's limits.
   const pages: Array<Array<{ name: string; value: string }>> = [];
   let pageFields: Array<{ name: string; value: string }> = [];
-  let pageCharacters = 500;
+  let pageCharacters = 600;
   for (const field of shopFields) {
     const fieldCharacters = field.name.length + field.value.length;
     if (pageFields.length > 0 && (pageFields.length >= 20 || pageCharacters + fieldCharacters > 5200)) {
       pages.push(pageFields);
       pageFields = [];
-      pageCharacters = 500;
+      pageCharacters = 600;
     }
     pageFields.push(field);
     pageCharacters += fieldCharacters;
@@ -219,15 +214,18 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
   return pages.map((fields, pageIndex) => {
     const embed = new EmbedBuilder()
       .setColor(DIRECTORY_COLOR)
-      .setTitle("📖 WIZARDS OF ARK | TRADING REGISTRY")
-      .setDescription(
-        "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\n" +
-        "An official directory of the shops and independent traders of the Realm."
-      )
+      .setTitle("📖  WIZARDS OF ARK")
+      .setDescription([
+        "✦  **OFFICIAL TRADING REGISTRY**  ✦",
+        "🪄  " + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S"),
+        "A record of the trusted shops and independent merchants of the Realm.",
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+      ].join("\n"))
       .addFields(fields)
       .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Registered_Traders__Fantasy_Guild_Banner.png")
-      .setFooter({ text: "WIZARDS OF ARK • PAGE " + (pageIndex + 1) + " OF " + pageCount + " • OFFICIAL TRADER REGISTRY" })
-      .setTimestamp();
+      .setFooter({
+        text: "✦ WIZARDS OF ARK  •  PAGE " + (pageIndex + 1) + " OF " + pageCount + "  •  OFFICIAL REGISTRY ✦"
+      });
     return [embed];
   });
 }
