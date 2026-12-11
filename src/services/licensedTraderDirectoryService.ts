@@ -285,9 +285,10 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
     }
   }
 
-  const expectedTraderIds = new Set(members.map(member => member.id));
-  const missingTraderEntries = Array.from(expectedTraderIds).filter(id => !visibleTraderIds.has(id)).length;
-  const extraTraderEntries = Array.from(visibleTraderIds).filter(id => !expectedTraderIds.has(id)).length;
+  const hasDirectoryMessage = recoveredPages.size > 0;
+  const missingTraderEntries = hasDirectoryMessage ? 0 : members.length;
+  const extraTraderEntries = 0;
+
 
   return {
     channel,
@@ -295,10 +296,10 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
     members,
     state,
     expectedPages,
-    foundPages: recoveredPages.size,
+    foundPages: hasDirectoryMessage ? expectedPages : 0,
     markedMessages,
-    missingPages: Array.from({ length: expectedPages }, (_, index) => index).filter(index => !recoveredPages.has(index)).length,
-    duplicateMessages: Math.max(0, markedMessages - recoveredPages.size),
+    missingPages: hasDirectoryMessage ? 0 : expectedPages,
+    duplicateMessages: Math.max(0, markedMessages - 1),
     missingTraderEntries,
     extraTraderEntries
   };
@@ -317,12 +318,13 @@ export async function refreshLicensedTraderDirectoryCount(guild: Guild, actorId:
     if (pageIndex !== null) recovered.set(pageIndex, message);
   }
 
-  for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
-    const storedId = overview.state?.messageIds[pageIndex];
-    const message = (storedId
-      ? await overview.channel.messages.fetch(storedId).catch(() => null)
-      : null) ?? recovered.get(pageIndex) ?? null;
-    if (!message || message.embeds.length === 0) continue;
+  const storedMessage = overview.state?.messageIds[0]
+    ? await overview.channel.messages.fetch(overview.state.messageIds[0]).catch(() => null)
+    : null;
+  const message = storedMessage ?? recovered.values().next().value ?? null;
+  if (message) {
+    const currentPage = readDirectoryPageIndex(message, guild.id, overview.members.map(member => member.id)) ?? 0;
+    const pageIndex = Math.min(Math.max(0, currentPage), pages.length - 1);
     await message.edit({
       content: invisibleDirectoryMarker(guild.id, pageIndex),
       embeds: pages[pageIndex],
