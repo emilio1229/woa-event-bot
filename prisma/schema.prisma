@@ -65,6 +65,7 @@ model LicensedTraderDirectoryState {
   lastAction      String?
   lastError       String?
   history         String   @default("[]")
+  affiliations    String   @default("{}")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
