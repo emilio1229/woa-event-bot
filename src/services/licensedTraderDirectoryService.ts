@@ -151,7 +151,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
           name: member.displayName || member.user.username,
           iconURL: member.displayAvatarURL({ size: 128 })
         })
-        .setDescription("🪄 **LICENSED TRADER**\n\n<@" + member.id + ">\n\n🏷️ **TRIBE / SHOP**\n" + (affiliations[member.id] || "Not listed yet"))
+        .setDescription("🪄 **LICENSED TRADER**\n\n🏷️ **TRIBE / SHOP**\n" + (affiliations[member.id] || "Not listed yet"))
         .setFooter({ text: "WIZARDS OF ARK • APPROVED MERCHANT" })
     );
 
@@ -186,11 +186,11 @@ function readDirectoryPageIndex(message: Message, guildId: string, orderedMember
 
   const header = message.embeds.find(embed => embed.title === "🏪 WIZARDS OF ARK | TRADING REGISTRY");
   if (header) {
-    const firstTraderId = message.embeds.slice(2)
-      .map(embed => embed.description?.match(/<@!?(\d+)>/)?.[1])
-      .find((id): id is string => Boolean(id));
-    if (!firstTraderId) return 0;
-    const ordinal = orderedMemberIds.indexOf(firstTraderId);
+    const firstTraderName = message.embeds[2]?.author?.name;
+    if (!firstTraderName) return 0;
+    const ordinal = orderedMemberIds.findIndex(id =>
+      message.guild?.members.cache.get(id)?.displayName === firstTraderName
+    );
     if (ordinal >= 0) return Math.floor(ordinal / TRADERS_PER_MESSAGE);
   }
 
@@ -254,8 +254,10 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
       markedMessages += 1;
       recoveredPages.add(pageIndex);
       for (const embed of message.embeds.slice(2)) {
-        const match = embed.description?.match(/<@!?(\d+)>/);
-        if (match) visibleTraderIds.add(match[1]);
+        const traderName = embed.author?.name;
+        if (!traderName) continue;
+        const matchingMember = members.find(member => member.displayName === traderName);
+        if (matchingMember) visibleTraderIds.add(matchingMember.id);
       }
     }
   }
