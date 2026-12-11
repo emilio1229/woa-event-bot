@@ -127,32 +127,70 @@ export async function setLicensedTraderAffiliation(guildId: string, userId: stri
 }
 
 function buildDirectoryPages(guildId: string, members: GuildMember[], affiliations: Record<string, string> = {}) {
-  // Sort by shop, then display name, so shop members stay together across pages.
-  const orderedMembers = [...members].sort((a, b) => {
-    const shopA = (affiliations[a.id] || "Independent Traders").trim().toLocaleLowerCase();
-    const shopB = (affiliations[b.id] || "Independent Traders").trim().toLocaleLowerCase();
-    return shopA.localeCompare(shopB, undefined, { sensitivity: "base" }) ||
-      (a.displayName || a.user.username).localeCompare(b.displayName || b.user.username, undefined, { sensitivity: "base" });
-  });
-  const pageCount = Math.max(1, Math.ceil(orderedMembers.length / TRADERS_PER_MESSAGE));
-  const pages: EmbedBuilder[][] = [];
+  // Build shop groups first. Small shops stay intact on one page whenever
+  // possible; only a shop larger than one page is split across pages.
+  const groups = new Map<string, GuildMember[]>();
+  for (const member of members) {
+    const label = (affiliations[member.id] || "Independent Traders").trim() || "Independent Traders";
+    const key = label.toLocaleLowerCase();
+    const group = groups.get(key) ?? [];
+    group.push(member);
+    groups.set(key, group);
+  }
 
+  const orderedGroups = [...groups.entries()].sort(([labelA], [labelB]) =>
+    labelA.localeCompare(labelB, undefined, { sensitivity: "base" })
+  );
+  for (const [, group] of orderedGroups) {
+    group.sort((a, b) =>
+      (a.displayName || a.user.username).localeCompare(b.displayName || b.user.username, undefined, { sensitivity: "base" })
+    );
+  }
+
+  const pageMembers: GuildMember[][] = [];
+  let currentPage: GuildMember[] = [];
+  for (const [, group] of orderedGroups) {
+    if (group.length <= TRADERS_PER_MESSAGE) {
+      if (currentPage.length > 0 && currentPage.length + group.length > TRADERS_PER_MESSAGE) {
+        pageMembers.push(currentPage);
+        currentPage = [];
+      }
+      currentPage.push(...group);
+      continue;
+    }
+
+    if (currentPage.length > 0) {
+      pageMembers.push(currentPage);
+      currentPage = [];
+    }
+    for (let offset = 0; offset < group.length; offset += TRADERS_PER_MESSAGE) {
+      const chunk = group.slice(offset, offset + TRADERS_PER_MESSAGE);
+      if (chunk.length === TRADERS_PER_MESSAGE) {
+        pageMembers.push(chunk);
+      } else {
+        currentPage = chunk;
+      }
+    }
+  }
+  if (currentPage.length > 0 || pageMembers.length === 0) pageMembers.push(currentPage);
+
+  const pageCount = pageMembers.length;
+  const pages: EmbedBuilder[][] = [];
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
-    const pageMembers = orderedMembers.slice(pageIndex * TRADERS_PER_MESSAGE, (pageIndex + 1) * TRADERS_PER_MESSAGE);
     const banner = new EmbedBuilder()
       .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Registered_Traders__Fantasy_Guild_Banner.png");
     const header = new EmbedBuilder()
       .setColor(DIRECTORY_COLOR)
       .setTitle("🏪 WIZARDS OF ARK | TRADING REGISTRY")
       .setDescription(
-        orderedMembers.length === 0
+        members.length === 0
           ? "✨ **The marketplace roster is currently empty.**\n\nLicensed Traders will appear here automatically when they receive the approved role."
-          : "🪄 **" + orderedMembers.length + " ACTIVE LICENSED TRADER" + (orderedMembers.length === 1 ? "" : "S") + "**\n\nWelcome to the official Wizards of Ark trading registry. Browse approved merchants grouped by their Tribe / Shop.\n\n📖 **Page " + (pageIndex + 1) + " of " + pageCount + "**"
+          : "🪄 **" + members.length + " ACTIVE LICENSED TRADER" + (members.length === 1 ? "" : "S") + "**\n\nWelcome to the official Wizards of Ark trading registry. Browse approved merchants grouped by their Tribe / Shop.\n\n📖 **Page " + (pageIndex + 1) + " of " + pageCount + "**"
       )
       .setFooter({ text: "WIZARDS OF ARK • OFFICIAL TRADER REGISTRY" })
       .setTimestamp();
 
-    const traderEmbeds = pageMembers.map(member =>
+    const traderEmbeds = pageMembers[pageIndex].map(member =>
       new EmbedBuilder()
         .setColor(DIRECTORY_COLOR)
         .setAuthor({
@@ -162,7 +200,6 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
         .setDescription("🪄 **LICENSED TRADER**\n\n🏷️ **TRIBE / SHOP**\n" + (affiliations[member.id] || "Independent Trader"))
         .setFooter({ text: "WIZARDS OF ARK • APPROVED MERCHANT" })
     );
-
     pages.push([banner, header, ...traderEmbeds]);
   }
   return pages;
@@ -264,7 +301,7 @@ export async function getLicensedTraderDirectoryOverview(guild: Guild) {
     : [];
 
   const state = await getLicensedTraderDirectoryState(guild.id);
-  const expectedPages = Math.max(1, Math.ceil(members.length / TRADERS_PER_MESSAGE));
+  const expectedPages = buildDirectoryPages(guild.id, members, parseAffiliations(state?.affiliations)).length;
   let markedMessages = 0;
   const recoveredPages = new Set<number>();
   const visibleTraderIds = new Set<string>();
