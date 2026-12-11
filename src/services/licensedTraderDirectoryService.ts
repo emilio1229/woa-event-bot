@@ -182,7 +182,7 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
       const avatarUrl = member.user.displayAvatarURL({ extension: "png", size: 64 });
       // Discord embeds cannot render a unique inline image per text row. Keep
       // the book layout and make each merchant's avatar one click away.
-      const row = "　[◉](" + avatarUrl + ")  **" + displayName + "**\\n　　🏅 *Licensed Merchant*";
+      const row = "　[◉](" + avatarUrl + ")  **" + displayName + "**\n　　🏅 *Licensed Merchant*";
       if (rows.length > 0 && valueLength + row.length + 1 > 1000) flush();
       rows.push(row);
       valueLength += row.length + 1;
