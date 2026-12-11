@@ -212,7 +212,11 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
 
   const pageCount = pages.length;
   return pages.map((fields, pageIndex) => {
-    const embed = new EmbedBuilder()
+    const bannerEmbed = new EmbedBuilder()
+      .setColor(DIRECTORY_COLOR)
+      .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Registered_Traders__Fantasy_Guild_Banner.png");
+
+    const directoryEmbed = new EmbedBuilder()
       .setColor(DIRECTORY_COLOR)
       .setTitle("📖  WIZARDS OF ARK")
       .setDescription([
@@ -222,11 +226,12 @@ function buildDirectoryPages(guildId: string, members: GuildMember[], affiliatio
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
       ].join("\n"))
       .addFields(fields)
-      .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Registered_Traders__Fantasy_Guild_Banner.png")
       .setFooter({
         text: "✦ WIZARDS OF ARK  •  PAGE " + (pageIndex + 1) + " OF " + pageCount + "  •  OFFICIAL REGISTRY ✦"
       });
-    return [embed];
+
+    // Discord places embeds in array order: banner first, directory text second.
+    return [bannerEmbed, directoryEmbed];
   });
 }
 
