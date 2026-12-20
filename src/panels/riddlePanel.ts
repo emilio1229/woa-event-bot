@@ -164,15 +164,23 @@ function buildActiveRiddlesEmbed(riddles: Awaited<ReturnType<typeof riddleStore.
 }
 
 export function buildRiddlePanel() {
-  return {
-    embeds: [new EmbedBuilder().setColor(0x35105C).setAuthor({ name: "✦ THE WIZARDS OF ARK  /  ARCANE SCRIBE" }).setTitle("🧩 THE ARCANE RIDDLE").setDescription("Inscribe a riddle. The first wizard to solve it claims the Sigil reward.").setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  THE RIDDLE CHAMBER" })],
-    components: [
-      row(button("✨ Create Riddle", RIDDLE_PREFIX + ":start"), button("🧠 Generate with AI", RIDDLE_PREFIX + ":ai")),
-      row(button("📋 Active Riddles", RIDDLE_PREFIX + ":active"), button("📣 Repost Active Riddle", RIDDLE_PREFIX + ":repost", ButtonStyle.Success)),
-      row(button("⚙️ Automatic Riddle Controls", "woa:riddle:auto:open", ButtonStyle.Secondary)),
-      row(back())
-    ]
-  };
+  const scribe = new EmbedBuilder()
+    .setColor(0x35105C)
+    .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  THE ARCANE SCRIBE" })
+    .setTitle("🗝️ THE RIDDLE CHAMBER")
+    .setDescription("*Every secret leaves a trace. Every answer must be earned.*\n\nThe Arcane Scribe preserves the Realm's riddles. Inscribe an original challenge or summon the Scribe to weave a draft for Council review. The first Wizard to solve a live riddle claims its Sigil reward.")
+    .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Riddles.png")
+    .addFields(
+      { name: "✧ INSCRIBE", value: "Create and publish a riddle with its answer, hint path and reward.", inline: true },
+      { name: "✧ SUMMON THE SCRIBE", value: "Generate a draft with AI, then review it privately before publishing.", inline: true },
+      { name: "✧ LIVE SEALS", value: "Inspect active riddles, close an old challenge or repost the current one.", inline: true }
+    ).setFooter({ text: "THE ARCANE SCRIBE  ✦  LET THE WISEST WIZARD PREVAIL" });
+  return { embeds: [scribe], components: [
+    row(button("✨ Inscribe a Riddle", RIDDLE_PREFIX + ":start"), button("🧠 Summon the Scribe", RIDDLE_PREFIX + ":ai")),
+    row(button("📜 Active Seals", RIDDLE_PREFIX + ":active"), button("📣 Repost Live Riddle", RIDDLE_PREFIX + ":repost", ButtonStyle.Success)),
+    row(button("⚙️ Automatic Riddle Controls", "woa:riddle:auto:open", ButtonStyle.Secondary)),
+    row(back())
+  ] };
 }
 
 function buildAiReview(draft: { question: string; answer: string; hint?: string; reward: number; notes: string }) {
