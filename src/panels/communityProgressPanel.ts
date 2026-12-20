@@ -36,7 +36,7 @@ export async function buildCommunityProgressHomeSummary(guildId: string, userId:
   const bar = "▰".repeat(filled) + "▱".repeat(barLength - filled);
   return "**" + progress.tier + " · Level " + progress.level + "**\n" +
     "✦ " + xp(data.profile.totalXp) + " lifetime\n" +
-    bar + " **" + progress.percent + "%** to " + ("Level " + (progress.level + 1)) + "\n" +
+    bar + " **" + progress.percent + "%** to " + "Level " + (progress.level + 1) + "\n" +
     "This month: **" + xp(data.monthlyXp) + "** · Monthly rank: **" + (data.monthlyRank ? "#" + data.monthlyRank : "Unranked") + "**";
 }
 
