@@ -500,7 +500,7 @@ async function showUnknown(interaction: ButtonInteraction, section: string) { aw
 
 function button(label: string, customId: string, style: ButtonStyle = ButtonStyle.Primary) { return new ButtonBuilder().setLabel(label).setCustomId(customId).setStyle(style); }
 
-function realmCodexHome() { return { embeds: [new EmbedBuilder().setColor(0x6A0DAD).setAuthor({ name: "✦ WIZARDS OF ARK  /  FIELD GUIDE" }).setTitle("📚 THE REALM CODEX").setDescription("*The field guide to the realms, written for those who dare to explore.*\n\nChoose a chamber below and uncover its secrets.").setFooter({ text: "CODEX OF THE REALM  ✦  KNOWLEDGE IS POWER" })], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${REALM_PREFIX}:codex:arcane`), button("🎟️ Raffles", `${REALM_PREFIX}:codex:raffles`), button("📜 Bounties", `${REALM_PREFIX}:codex:bounties`)), new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Events", `${REALM_PREFIX}:codex:events`), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] }; }
+function realmCodexHome() { return { embeds: [new EmbedBuilder().setColor(0x542080).setAuthor({ name: "✦ WIZARDS OF ARK  /  FIELD GUIDE" }).setTitle("📚 THE REALM CODEX").setDescription("*The field guide to the realms, written for those who dare to explore.*\n\nChoose a chamber below and uncover its secrets.").setFooter({ text: "CODEX OF THE REALM  ✦  KNOWLEDGE IS POWER" })], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${REALM_PREFIX}:codex:arcane`), button("🎟️ Raffles", `${REALM_PREFIX}:codex:raffles`), button("📜 Bounties", `${REALM_PREFIX}:codex:bounties`)), new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Events", `${REALM_PREFIX}:codex:events`), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] }; }
 
 function realmCodexSection(section: string) {
   const data: Record<string,{title:string;description:string}> = {
@@ -511,7 +511,7 @@ function realmCodexSection(section: string) {
   };
   const item=data[section];
   if(!item) return realmCodexHome();
-  return { embeds: [new EmbedBuilder().setColor(0x6A0DAD).setTitle(item.title).setDescription(item.description)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("📚 Codex", `${REALM_PREFIX}:codex`), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] };
+  return { embeds: [new EmbedBuilder().setColor(0x542080).setTitle(item.title).setDescription(item.description)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("📚 Codex", `${REALM_PREFIX}:codex`), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] };
 }
 
 export async function buildRealmPanel(guildId?: string) {
@@ -523,7 +523,7 @@ export async function buildRealmPanel(guildId?: string) {
     : "No active bounties right now.";
 
   const embed = new EmbedBuilder()
-    .setColor(0x4B0082)
+    .setColor(0x35105C)
     .setTitle("🌌 THE WIZARDS OF ARK REALM")
     .setDescription("*A living portal to the community — and now, the gateway to the Arcane Realm.*")
     .addFields(
