@@ -298,7 +298,7 @@ function runeBoundCreatureDirectoryView() {
     const names = creatures.filter(creature => creature.tier === tier).map(creature => creature.name);
     embed.addFields({
       name: tierEmojis[tier] + " " + tier + " TIER • " + names.length + " CREATURES",
-      value: names.map(name => "• " + name).join("\\n")
+      value: names.map(name => "• " + name).join("\n")
     });
   }
   embed.setFooter({ text: "The Wizards of Ark • RuneBound Merchant • Tier assignments follow the approved WoA list" });
