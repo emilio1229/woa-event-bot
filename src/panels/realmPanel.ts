@@ -423,7 +423,7 @@ function runeBoundEditorView(guildId: string, userId: string) {
     .setFooter({ text: "The Wizards of Ark • RuneBound • Changes are private to your calculation" });
   const pageRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
     button("◀ Previous", REALM_PREFIX + ":runebound:editor:page:" + Math.max(0, page - 1), ButtonStyle.Secondary).setDisabled(page === 0),
-    button("Page " + (page + 1) + " / 2", REALM_PREFIX + ":runebound:editor:page:" + page, ButtonStyle.Secondary).setDisabled(true),
+    button("Page " + (page + 1) + " / 2", REALM_PREFIX + ":runebound:editor:page-indicator:" + page, ButtonStyle.Secondary).setDisabled(true),
     button("Next ▶", REALM_PREFIX + ":runebound:editor:page:" + Math.min(1, page + 1), ButtonStyle.Secondary).setDisabled(page === 1)
   );
   const actionRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -437,7 +437,7 @@ function runeBoundEditorView(guildId: string, userId: string) {
 function runeBoundReadNumber(interaction: ModalSubmitInteraction, id: string): number | null {
   const raw = interaction.fields.getTextInputValue(id).trim();
   if (!raw) return 0;
-  if (!/^\\d+$/.test(raw)) return null;
+  if (!/^\d+$/.test(raw)) return null;
   const value = Number(raw);
   return Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
