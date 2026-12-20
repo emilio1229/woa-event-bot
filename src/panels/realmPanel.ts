@@ -280,31 +280,23 @@ function runeBoundDraft(guildId: string, userId: string) {
 }
 function runeBoundSetupView(guildId: string, userId: string) {
   const draft = runeBoundDraft(guildId, userId);
-  const tierMenu = new StringSelectMenuBuilder()
-    .setCustomId(REALM_PREFIX + ":runebound:tier")
-    .setPlaceholder("Choose creature tier")
-    .setMinValues(1).setMaxValues(1)
-    .addOptions(...RUNEBOUND_TIERS.map(tier => ({
-      label: tier.label + " · " + tier.value.toLocaleString("en-GB") + " points",
-      value: String(tier.value),
-      default: draft.tier === tier.value
-    })));
-  const variantMenu = new StringSelectMenuBuilder()
-    .setCustomId(REALM_PREFIX + ":runebound:variant")
-    .setPlaceholder("Choose creature variant")
-    .setMinValues(1).setMaxValues(1)
-    .addOptions(
-      { label: "Standard", value: "standard", default: draft.tek === false },
-      { label: "Tek · +4,000 points", value: "tek", default: draft.tek === true }
-    );
+  const tierButtons = RUNEBOUND_TIERS.map(tier => button(
+    (draft.tier === tier.value ? "✓ " : "") + tier.label + " · " + tier.value.toLocaleString("en-GB"),
+    REALM_PREFIX + ":runebound:tier:" + tier.value,
+    draft.tier === tier.value ? ButtonStyle.Success : ButtonStyle.Secondary
+  ));
+  const variantButtons = [
+    button((draft.tek === false ? "✓ " : "") + "Standard", REALM_PREFIX + ":runebound:variant:standard", draft.tek === false ? ButtonStyle.Success : ButtonStyle.Secondary),
+    button((draft.tek === true ? "✓ " : "") + "Tek · +4,000", REALM_PREFIX + ":runebound:variant:tek", draft.tek === true ? ButtonStyle.Success : ButtonStyle.Secondary)
+  ];
   const continueButton = button("Continue to base stats", REALM_PREFIX + ":runebound:setup");
   continueButton.setDisabled(draft.tier === null || draft.tek === null);
   return {
     embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 RUNEBOUND MERCHANT • CREATURE SETUP")
-      .setDescription("Choose the creature's tier and variant. The calculator uses the current WoA RuneBound rates; each base stat is priced independently.")],
+      .setDescription("Choose a creature tier and variant using the buttons below. Your selections will be highlighted. Each base stat is priced independently.")],
     components: [
-      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(tierMenu),
-      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(variantMenu),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(...tierButtons),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(...variantButtons),
       new ActionRowBuilder<ButtonBuilder>().addComponents(continueButton, button("◀ RuneBound", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))
     ]
   };
@@ -542,14 +534,22 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     runeBoundDrafts.set(runeBoundKey(interaction.guildId, interaction.user.id), { tier: null, tek: null });
     await interaction.update(runeBoundSetupView(interaction.guildId, interaction.user.id)); return true;
   }
-  else if (section === "runebound:tier" && interaction.isStringSelectMenu()) {
+  else if (section.startsWith("runebound:tier:") && interaction.isButton()) {
     const draft = runeBoundDraft(interaction.guild!.id, interaction.user.id);
-    draft.tier = Number(interaction.values[0]);
+    const selectedTier = Number(section.slice("runebound:tier:".length));
+    if (!RUNEBOUND_TIERS.some(tier => tier.value === selectedTier)) {
+      await interaction.reply({ content: "❌ That creature tier is not valid.", flags: MessageFlags.Ephemeral }); return true;
+    }
+    draft.tier = selectedTier;
     await interaction.update(runeBoundSetupView(interaction.guild!.id, interaction.user.id)); return true;
   }
-  else if (section === "runebound:variant" && interaction.isStringSelectMenu()) {
+  else if (section.startsWith("runebound:variant:") && interaction.isButton()) {
     const draft = runeBoundDraft(interaction.guild!.id, interaction.user.id);
-    draft.tek = interaction.values[0] === "tek";
+    const selectedVariant = section.slice("runebound:variant:".length);
+    if (selectedVariant !== "standard" && selectedVariant !== "tek") {
+      await interaction.reply({ content: "❌ That creature variant is not valid.", flags: MessageFlags.Ephemeral }); return true;
+    }
+    draft.tek = selectedVariant === "tek";
     await interaction.update(runeBoundSetupView(interaction.guild!.id, interaction.user.id)); return true;
   }
   else if (section === "runebound:setup") {
