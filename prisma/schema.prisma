@@ -262,6 +262,28 @@ model ArcaneFamiliarCollection {
   @@index([guildId, bond])
 }
 
+model RuneBoundMutationApproval {
+  id             String   @id
+  guildId        String
+  creatorId      String
+  creatureName   String
+  tierLabel      String
+  tek            Boolean
+  baseStats      Json
+  mutationStats  Json
+  mutationPoints Int
+  otherFees      Int
+  baseSubtotal   Int
+  status         String   @default("pending")
+  approvedPrice  Int?
+  reviewedBy     String?
+  reviewNote     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  @@index([guildId, status, createdAt])
+  @@index([guildId, creatorId, createdAt])
+}
+
 model RiddleAutoSettings {
   guildId          String   @id
   enabled          Boolean  @default(false)

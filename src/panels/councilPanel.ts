@@ -40,6 +40,7 @@ import { buildRiddlePanel } from "./riddlePanel.js";
 import { handleArcaneCouncilPanel } from "../arcane/council.js";
 import { listPendingCommunityEvents, listApprovedCommunityEvents, getCommunityEvent, reviewCommunityEvent } from "../services/communityEventService.js";
 import { listPendingCommunityRaffles, getCommunityRaffle, reviewCommunityRaffle, approveCommunityRaffle } from "../services/communityRaffleService.js";
+import { listPendingRuneBoundApprovals, getRuneBoundApproval, approveRuneBoundMutation, rejectRuneBoundMutation } from "../services/runeBoundApprovalService.js";
 import { getLicensedTraderDirectoryHistory, getLicensedTraderDirectoryOverview, getLicensedTraderDirectoryState, refreshLicensedTraderDirectoryCount, setLicensedTraderDirectoryAutoSync, setLicensedTraderAffiliation, syncLicensedTraderDirectory } from "../services/licensedTraderDirectoryService.js";
 
 export const COUNCIL_PREFIX = "woa:council";
@@ -113,7 +114,8 @@ export function buildCouncilPanel() {
   return { embeds: [chamber, operations], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("💎 Economy", `${COUNCIL_PREFIX}:economy`), button("🎟️ Raffles", `${COUNCIL_PREFIX}:raffles`), button("🏆 Events", `${COUNCIL_PREFIX}:events`), button("📜 Bounties", `${COUNCIL_PREFIX}:bounties`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🎁 Rewards", `${COUNCIL_PREFIX}:rewards`), button("📊 Statistics", `${COUNCIL_PREFIX}:statistics`), button("⚙️ Configuration", `${COUNCIL_PREFIX}:configuration`), button("🧩 Riddles", `${COUNCIL_PREFIX}:riddles`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${COUNCIL_PREFIX}:arcane:home`), button("🛡️ Admin Access", `${COUNCIL_PREFIX}:admin-access`), button("🧹 Channel Cleanup", `${COUNCIL_PREFIX}:cleanup`), button("🪄 Licensed Traders", `${COUNCIL_PREFIX}:licensed-traders`))
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${COUNCIL_PREFIX}:arcane:home`), button("🛡️ Admin Access", `${COUNCIL_PREFIX}:admin-access`), button("🧹 Channel Cleanup", `${COUNCIL_PREFIX}:cleanup`), button("🪄 Licensed Traders", `${COUNCIL_PREFIX}:licensed-traders`)),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 RuneBound Pricing Approvals", `${COUNCIL_PREFIX}:runebound:review`, ButtonStyle.Success))
   ] };
 }
 
@@ -146,6 +148,29 @@ export async function handleCouncilPanel(interaction: Interaction) {
   else if (section === "raffles") await showRaffles(interaction);
   else if (section === "raffles:delivery") await showDeliveryTracking(interaction);
   else if (section === "community-raffles:review") await showCommunityRaffleReview(interaction);
+  else if (section === "runebound:review") await showRuneBoundApprovalReview(interaction);
+  else if (section.startsWith("runebound:approve:")) {
+    const requestId = section.slice("runebound:approve:".length);
+    const request = await getRuneBoundApproval(requestId);
+    if (!request || request.guildId !== interaction.guildId || request.status !== "pending" || request.creatorId === interaction.user.id) await showRuneBoundApprovalReview(interaction, "That request is no longer pending or cannot be approved by its submitter.");
+    else {
+      const modal = new ModalBuilder().setCustomId(`${COUNCIL_PREFIX}:runebound:price:${requestId}`).setTitle("Approve RuneBound Price");
+      modal.addComponents(
+        new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("price").setLabel("Final price incl. mutation surcharge").setPlaceholder("Known subtotal: " + request.baseSubtotal).setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(10)),
+        new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("note").setLabel("Council note (optional)").setPlaceholder("Optional explanation").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(500))
+      );
+      await interaction.showModal(modal);
+    }
+  }
+  else if (section.startsWith("runebound:reject:")) {
+    const requestId = section.slice("runebound:reject:".length);
+    const rejected = await rejectRuneBoundMutation(requestId, interaction.guildId ?? "", interaction.user.id, "The High Council declined this RuneBound pricing request.");
+    if (rejected) {
+      const member = await interaction.guild?.members.fetch(rejected.creatorId).catch(() => null);
+      if (member) await member.send("❌ Your RuneBound pricing request for **" + rejected.creatureName + "** (" + rejected.mutationPoints + " mutation points) was declined by the High Council.").catch(() => null);
+    }
+    await showRuneBoundApprovalReview(interaction, rejected ? "❌ Pricing request rejected. The player was notified where DMs are available." : "That request was already reviewed or no longer exists.");
+  }
   else if (section.startsWith("community-raffles:approve:")) { const raffleId=section.slice("community-raffles:approve:".length); const menu=new ChannelSelectMenuBuilder().setCustomId(`${COUNCIL_PREFIX}:community-raffles:channel:${raffleId}`).setPlaceholder("Choose the giveaway announcement channel").setMinValues(1).setMaxValues(1).setChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement); await interaction.update({content:"📣 Choose where the approved player giveaway should be posted.",embeds:[],components:[new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(menu),new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Back to review",`${COUNCIL_PREFIX}:community-raffles:review`,ButtonStyle.Secondary))]}); }
   else if (section.startsWith("community-raffles:no-role:")) await completeCommunityRaffleApproval(interaction,section.slice("community-raffles:no-role:".length),null);
   else if (section.startsWith("community-raffles:changes:") || section.startsWith("community-raffles:reject:")) { const parts=section.split(":"); const decision=parts[1]==="changes"?"changes_requested":"rejected"; const id=parts.slice(2).join(":"); const ok=await reviewCommunityRaffle(id,interaction.guildId??"",interaction.user.id,decision,decision==="changes_requested"?"Please update the giveaway details and resubmit.":"The Council declined this giveaway submission."); await showCommunityRaffleReview(interaction,ok?(decision==="changes_requested"?"📝 Changes requested.":"❌ Giveaway submission rejected."):"That submission was already reviewed or you cannot review your own submission."); }
@@ -595,6 +620,31 @@ async function handleCouncilStringSelect(interaction: StringSelectMenuInteractio
 
 async function handleCouncilModal(interaction: ModalSubmitInteraction) {
   const id = interaction.customId; const guild = interaction.guild; if (!guild) return;
+  if (id.startsWith(`${COUNCIL_PREFIX}:runebound:price:`)) {
+    const requestId = id.slice(`${COUNCIL_PREFIX}:runebound:price:`.length);
+    const rawPrice = interaction.fields.getTextInputValue("price").trim();
+    const note = interaction.fields.getTextInputValue("note").trim() || null;
+    const price = /^\d+$/.test(rawPrice) ? Number(rawPrice) : NaN;
+    if (!Number.isSafeInteger(price) || price <= 0 || price > 2147483647) {
+      await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setTitle("🧮 RuneBound Approval").setDescription("❌ Enter a positive whole-number final minimum price. No approval was saved.")], components: [backButtonRow()] });
+      return;
+    }
+    const request = await getRuneBoundApproval(requestId);
+    if (!request || request.guildId !== guild.id || request.status !== "pending" || request.creatorId === interaction.user.id) {
+      await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setTitle("🧮 RuneBound Approval").setDescription("❌ That request is no longer pending or cannot be approved by its submitter.")], components: [backButtonRow()] });
+      return;
+    }
+    if (price < request.baseSubtotal) { await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setTitle("🧮 RuneBound Approval").setDescription("❌ The approved final price cannot be below the known subtotal of " + request.baseSubtotal.toLocaleString("en-GB") + " points. Include the mutation surcharge and try again.")], components: [backButtonRow()] }); return; }
+    const approved = await approveRuneBoundMutation(requestId, guild.id, interaction.user.id, price, note);
+    if (!approved) {
+      await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setTitle("🧮 RuneBound Approval").setDescription("❌ Another Council member already reviewed this request.")], components: [backButtonRow()] });
+      return;
+    }
+    const member = await guild.members.fetch(approved.creatorId).catch(() => null);
+    if (member) await member.send("✅ The High Council approved the RuneBound minimum sale price for **" + approved.creatureName + "** (" + approved.mutationPoints + " mutation points): **" + price.toLocaleString("en-GB") + " points**." + (note ? "\nCouncil note: " + note : "")).catch(() => null);
+    await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setColor(0x4C9A78).setTitle("✅ RUNEBOUND PRICE APPROVED").setDescription("**Creature:** " + approved.creatureName + "\n**Mutation total:** " + approved.mutationPoints + "\n**Approved minimum:** **" + price.toLocaleString("en-GB") + " points**\n**Reviewed by:** <@" + interaction.user.id + ">" + (note ? "\n**Council note:** " + note : "") + "\n\nThe player was notified where DMs are available.")], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Review More Requests", COUNCIL_PREFIX + ":runebound:review"), backButton())] });
+    return;
+  }
   if (id.startsWith(`${COUNCIL_PREFIX}:licensed-traders:affiliation:modal:`)) {
     const userId = id.slice(`${COUNCIL_PREFIX}:licensed-traders:affiliation:modal:`.length);
     const member = await guild.members.fetch(userId).catch(() => null);
@@ -1060,6 +1110,19 @@ async function showCommunityReview(interaction: ButtonInteraction) {
   await interaction.update({ embeds: [embed], components: rows });
 }
 
+async function showRuneBoundApprovalReview(interaction: ButtonInteraction, notice?: string) {
+  const pending = await listPendingRuneBoundApprovals(interaction.guildId ?? "", 4);
+  const embed = new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 RUNEBOUND • MUTATION PRICE APPROVALS").setDescription([notice, pending.length ? "Review each 102+ mutation request. The known subtotal includes tier, variant, base-stat and other fees. Enter the final minimum sale price after deciding the mutation surcharge." : "No RuneBound mutation pricing requests are waiting for Council review."].filter(Boolean).join("\n\n"));
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+  for (const item of pending) {
+    const baseStats = Array.isArray(item.baseStats) ? item.baseStats.join(" / ") : "Unavailable";
+    const mutationStats = Array.isArray(item.mutationStats) ? item.mutationStats.join(" / ") : "Unavailable";
+    embed.addFields({ name: "🕒 " + item.creatureName + " • " + item.mutationPoints + " mutation points", value: "Submitted by <@" + item.creatorId + ">\nTier: **" + item.tierLabel + "** • Variant: **" + (item.tek ? "Tek" : "Standard") + "**\nBase stats (H / S / O / F / W / M): " + baseStats + "\nMutation stats (H / S / O / F / W / M): " + mutationStats + "\nOther fees: **" + item.otherFees.toLocaleString("en-GB") + "** • Known subtotal: **" + item.baseSubtotal.toLocaleString("en-GB") + "**\nSubmitted <t:" + Math.floor(item.createdAt.getTime() / 1000) + ":R>", inline: false });
+    rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("💠 Set Approved Price", COUNCIL_PREFIX + ":runebound:approve:" + item.id, ButtonStyle.Success), button("❌ Reject", COUNCIL_PREFIX + ":runebound:reject:" + item.id, ButtonStyle.Danger)));
+  }
+  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔄 Refresh", COUNCIL_PREFIX + ":runebound:review", ButtonStyle.Secondary), backButton()));
+  await interaction.update({ embeds: [embed], components: rows });
+}
 async function showCommunityRaffleReview(interaction: ButtonInteraction | ModalSubmitInteraction, notice?: string) {
   const pending = await listPendingCommunityRaffles(interaction.guildId ?? "", 4);
   const embed = new EmbedBuilder().setColor(0x7B2CBF).setTitle("🎁 PLAYER GIVEAWAY REVIEW").setDescription([notice, pending.length ? "Review player-hosted giveaways. Approval creates a standard WoA raffle with the existing entry buttons and one winner." : "No player giveaway submissions are waiting for review."].filter(Boolean).join("\n\n"));
