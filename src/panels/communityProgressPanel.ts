@@ -76,7 +76,7 @@ async function profileView(guildId: string, userId: string, viewerId: string) {
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       button("👑 Hall of Legends", "hall"),
       button("🔎 Browse Members", "browse"),
-      ...(isSelf ? [button("🏷️ Display Title", "titles")] : [button("👤 My Profile", "profile")]),
+      ...(isSelf ? [button("🏷️ Display Title", "titles")] : [button("👤 My WoA Profile", "profile")]),
       button("◀ Realm Panel", HOME)
     )
   ];
@@ -120,7 +120,7 @@ async function statisticsView(guildId: string, userId: string) {
   const embed = new EmbedBuilder().setColor(PURPLE).setTitle("📊 YOUR XP STATISTICS")
     .setDescription("**Lifetime:** " + xp(data.profile.totalXp) + "\n**This month:** " + xp(data.monthlyXp) + "\n**This week:** " + xp(data.weeklyXp) + "\n\n**XP by activity**\n" + lines)
     .setFooter({ text: "Wizards of Ark • XP activity ledger" });
-  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My Profile", "profile"), button("◀ Realm Panel", HOME))] };
+  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My WoA Profile", "profile"), button("◀ Realm Panel", HOME))] };
 }
 
 async function achievementsView(guildId: string, userId: string) {
@@ -144,7 +144,7 @@ async function achievementsView(guildId: string, userId: string) {
   const embed = new EmbedBuilder().setColor(PURPLE).setTitle("🏅 COMMUNITY ACHIEVEMENTS")
     .setDescription("**" + unlocked + " / " + milestones.length + " milestones unlocked**\n\n" + lines.join("\n"))
     .setFooter({ text: "Wizards of Ark • More rare and hidden achievements can be added over time" });
-  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My Profile", "profile"), button("◀ Realm Panel", HOME))] };
+  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My WoA Profile", "profile"), button("◀ Realm Panel", HOME))] };
 }
 
 async function hallView(guildId: string) {
@@ -181,7 +181,7 @@ async function titleSelectionView(guildId: string, userId: string) {
       .setDescription("Your unlocked titles are collected here. Choose one to display on your public WoA Profile. Your progression tier and level remain unchanged.")],
     components: [
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My Profile", "profile"))
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My WoA Profile", "profile"))
     ]
   };
 }
