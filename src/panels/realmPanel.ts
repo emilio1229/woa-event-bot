@@ -369,7 +369,7 @@ function runeBoundShopOptionsView(guildId: string, userId: string) {
   if (!draft || !item) return runeBoundShopCategoryView();
   const rows: ActionRowBuilder<ButtonBuilder>[] = [];
   if (item.quality) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(...([25, 50, 75, 100] as const).map(value =>
-    button((draft.qualityPercent === value ? "✓ " : "") + value + "%", REALM_PREFIX + ":runebound:shop:quality:" + value, draft.qualityPercent === value ? ButtonStyle.Success : ButtonStyle.Secondary)
+    button((draft.qualityPercent === value ? "✓ " : "") + value + "% price", REALM_PREFIX + ":runebound:shop:quality:" + value, draft.qualityPercent === value ? ButtonStyle.Success : ButtonStyle.Secondary)
   )));
   if (item.cursed) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
     button((draft.cursed ? "✓ " : "") + "Cursed Variant", REALM_PREFIX + ":runebound:shop:cursed", draft.cursed ? ButtonStyle.Success : ButtonStyle.Secondary),
@@ -380,7 +380,7 @@ function runeBoundShopOptionsView(guildId: string, userId: string) {
   rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(proceed, button("◀ Items", REALM_PREFIX + ":runebound:shop:category:" + item.category, ButtonStyle.Secondary)));
   return { embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 SHOP ITEM • " + item.name.toUpperCase())
     .setDescription("**Listed minimum:** " + item.price.toLocaleString("en-GB") + " points each" + (item.detail ? "\n" + item.detail : "") +
-      (item.quality ? "\n\nChoose the item's approved quality band. Use the applicable damage or armour cap. Above-cap equipment is prohibited." : "") +
+      (item.quality ? "\n\nChoose the minimum-price band that matches the item's damage or armour value against its approved stat cap. Above-cap equipment is prohibited." : "") +
       (item.cursed ? "\n\nChoose whether the item is a Cursed variant." : ""))], components: rows };
 }
 function runeBoundShopQuantityModal() {
@@ -394,7 +394,7 @@ function runeBoundShopQuantityModal() {
 function runeBoundShopResultEmbed(result: ReturnType<typeof calculateRuneBoundShopPrice>) {
   const embed = new EmbedBuilder().setColor(0x4C9A78).setTitle("🧾 RUNEBOUND MERCHANT • SHOP VALUATION")
     .setDescription("**Item:** " + result.item.name + "\n**Quantity:** " + result.quantity.toLocaleString("en-GB") +
-      (result.item.quality ? "\n**Quality band:** " + result.qualityPercent + "%" : "") +
+      (result.item.quality ? "\n**Quality price band:** " + result.qualityPercent + "%" : "") +
       (result.cursedUnit ? "\n**Variant:** Cursed" : ""));
   embed.addFields(
     { name: "Approved base minimum", value: result.unitBase.toLocaleString("en-GB") + " points each", inline: true },
