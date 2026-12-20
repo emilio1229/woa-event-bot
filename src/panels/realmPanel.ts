@@ -31,6 +31,7 @@ import { createCommunityRaffle, listMyCommunityRaffles, getCommunityRaffle, upda
 
 import { confirmHostDelivery, confirmWinnerReceipt, disputeDelivery } from "../services/giveawayDeliveryService.js";
 import { calculateRuneBoundPrice, RUNEBOUND_TIERS } from "../services/runeBoundCalculator.js";
+import { createRuneBoundApprovalRequest, listMyRuneBoundApprovals } from "../services/runeBoundApprovalService.js";
 import { getRuneBoundCreatureTier, listRuneBoundCreatures } from "../services/runeBoundCreatureTiers.js";
 import { runeBoundGuideHome, runeBoundGuideCategory, runeBoundGuideSection } from "../services/runeBoundMerchantGuide.js";
 import { RUNEBOUND_SHOP_CATEGORIES, runeBoundShopItems, findRuneBoundShopItem, calculateRuneBoundShopPrice, type RuneBoundShopCategory } from "../services/runeBoundShopCalculator.js";
@@ -465,7 +466,7 @@ async function showRuneBoundHome(interaction: ButtonInteraction) {
       .setFooter({ text: "The Wizards of Ark • RuneBound Merchant" })],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("📖 Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary), button("📚 Full Pricing Guide", REALM_PREFIX + ":runebound:guide")),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏪 Full Shop Calculator", REALM_PREFIX + ":runebound:shop")),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("📋 My Pricing Requests", REALM_PREFIX + ":runebound:requests", ButtonStyle.Secondary), button("🏪 Full Shop Calculator", REALM_PREFIX + ":runebound:shop")),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Realm", REALM_PREFIX + ":home", ButtonStyle.Secondary))
     ]
   });
@@ -592,6 +593,15 @@ function runeBoundResultEmbed(result: ReturnType<typeof calculateRuneBoundPrice>
   return embed;
 }
 
+async function showMyRuneBoundRequests(interaction: ButtonInteraction, notice?: string) {
+  const requests = await listMyRuneBoundApprovals(interaction.guildId ?? "", interaction.user.id);
+  const lines = requests.map(request => {
+    const status = request.status === "pending" ? "🕒 Pending Council review" : request.status === "approved" ? "✅ Approved • **" + (request.approvedPrice ?? 0).toLocaleString("en-GB") + " points**" : "❌ Rejected" + (request.reviewNote ? " — " + request.reviewNote : "");
+    return "**" + request.creatureName + "** • " + request.mutationPoints + " mutation points\n" + status + (request.reviewedBy ? "\nReviewed by <@" + request.reviewedBy + ">" : "") + "\nSubmitted <t:" + Math.floor(request.createdAt.getTime() / 1000) + ":R>";
+  });
+  const embed = new EmbedBuilder().setColor(0x7B2CBF).setTitle("📋 MY RUNEBOUND PRICING REQUESTS").setDescription([notice, lines.length ? lines.join("\n\n") : "You have not submitted any 102+ mutation pricing requests yet."].filter(Boolean).join("\n\n").slice(0, 4000));
+  await interaction.update({ embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔄 Refresh", REALM_PREFIX + ":runebound:requests", ButtonStyle.Secondary), button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))] });
+}
 async function showHome(interaction: ButtonInteraction) {
   // Always return to the same illustrated Realm Portal used by /realm.
   // This keeps the portal artwork, copy, and chamber names consistent
@@ -831,8 +841,16 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
       }
       try {
         const result = calculateRuneBoundPrice({ tier: draft.tier ?? 0, tek: draft.tek ?? false, stats: baseStats, mutationPoints, otherFees: draft.otherFees ?? 0 });
+        if (result.requiresCouncil) {
+          const baseSubtotal = result.fees.reduce((sum, fee) => sum + (fee.amount ?? 0), 0);
+          await createRuneBoundApprovalRequest({ guildId: interaction.guildId, creatorId: interaction.user.id,
+            creatureName: draft.creatureName ?? draft.baseCreatureName ?? "Unknown creature", tierLabel: result.tierLabel, tek: result.tek,
+            baseStats, mutationStats, mutationPoints, otherFees: draft.otherFees ?? 0, baseSubtotal });
+        }
         runeBoundDrafts.delete(runeBoundKey(interaction.guildId, interaction.user.id));
-        await interaction.update({ embeds: [runeBoundResultEmbed(result)], components: [
+        const resultEmbed = runeBoundResultEmbed(result);
+        if (result.requiresCouncil) resultEmbed.addFields({ name: "Council review", value: "🕒 Your pricing request has been submitted automatically. Track its decision under **My Pricing Requests**.", inline: false });
+        await interaction.update({ embeds: [resultEmbed], components: [
           new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Another", REALM_PREFIX + ":runebound:again"), button("📖 Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary)),
           new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))
         ] });
@@ -842,6 +860,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
       return true;
     }
   }
+  if (section === "runebound:requests") { await showMyRuneBoundRequests(interaction as ButtonInteraction); return true; }
   if (section === "runebound:guide") { await interaction.update(runeBoundGuideHome()); return true; }
   if (section.startsWith("runebound:guide:category:")) {
     await interaction.update(runeBoundGuideCategory(section.slice("runebound:guide:category:".length))); return true;
