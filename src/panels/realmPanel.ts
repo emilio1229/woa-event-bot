@@ -271,7 +271,7 @@ async function markEventGoing(interaction: ButtonInteraction, eventId: string) {
 }
 
 
-type RuneBoundDraft = { tier: number | null; tek: boolean | null; baseStats?: number[]; mutationStats?: number[]; otherFees?: number; editorStage?: RuneBoundEditorStage; editorPage?: number; creatureName?: string; baseCreatureName?: string; creatureVariant?: string | null };
+type RuneBoundDraft = { tier: number | null; tek: boolean | null; baseStats?: number[]; mutationStats?: number[]; otherFees?: number; editorStage?: RuneBoundEditorStage; editorPage?: number; selectedMutationStat?: number; creatureName?: string; baseCreatureName?: string; creatureVariant?: string | null };
 const runeBoundDrafts = new Map<string, RuneBoundDraft>();
 function runeBoundKey(guildId: string, userId: string) { return guildId + ":" + userId; }
 function runeBoundDraft(guildId: string, userId: string) {
@@ -399,10 +399,9 @@ function runeBoundFeesModal(value = 0) {
 function runeBoundEditorView(guildId: string, userId: string) {
   const draft = runeBoundDraft(guildId, userId);
   const stage: RuneBoundEditorStage = draft.editorStage ?? "base";
-  const page = stage === "base" ? 0 : Math.max(0, Math.min(1, draft.editorPage ?? 0));
   const values = stage === "base" ? (draft.baseStats ??= [0, 0, 0, 0, 0, 0]) : (draft.mutationStats ??= [0, 0, 0, 0, 0, 0]);
-  const start = page * 3;
-  const visible = stage === "base" ? [0, 1, 2, 3, 4, 5] : [start, start + 1, start + 2];
+  const visible = [0, 1, 2, 3, 4, 5];
+  const selectedMutationStat = Math.max(0, Math.min(5, draft.selectedMutationStat ?? 0));
   const totalMutations = (draft.mutationStats ?? [0, 0, 0, 0, 0, 0]).reduce((sum, value) => sum + value, 0);
   const statRows = stage === "base"
     ? [0, 1].map(row => new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -410,35 +409,46 @@ function runeBoundEditorView(guildId: string, userId: string) {
           button(RUNEBOUND_EDITOR_STATS[index] + " · " + values[index], REALM_PREFIX + ":runebound:editor:set:base:" + index, ButtonStyle.Primary)
         )
       ))
-    : visible.map(index => new ActionRowBuilder<ButtonBuilder>().addComponents(
-        button("−10", REALM_PREFIX + ":runebound:editor:adjust:" + stage + ":" + index + ":-10", ButtonStyle.Secondary),
-        button("−1", REALM_PREFIX + ":runebound:editor:adjust:" + stage + ":" + index + ":-1", ButtonStyle.Secondary),
-        button("Set " + RUNEBOUND_EDITOR_STATS[index], REALM_PREFIX + ":runebound:editor:set:" + stage + ":" + index, ButtonStyle.Primary),
-        button("+1", REALM_PREFIX + ":runebound:editor:adjust:" + stage + ":" + index + ":1", ButtonStyle.Secondary),
-        button("+10", REALM_PREFIX + ":runebound:editor:adjust:" + stage + ":" + index + ":10", ButtonStyle.Secondary)
-      ));
+    : [
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          ...visible.slice(0, 3).map(index => button(
+            (selectedMutationStat === index ? "✓ " : "") + RUNEBOUND_EDITOR_STATS[index] + " · " + values[index],
+            REALM_PREFIX + ":runebound:editor:select-stat:mutation:" + index,
+            selectedMutationStat === index ? ButtonStyle.Success : ButtonStyle.Primary
+          ))
+        ),
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          ...visible.slice(3).map(index => button(
+            (selectedMutationStat === index ? "✓ " : "") + RUNEBOUND_EDITOR_STATS[index] + " · " + values[index],
+            REALM_PREFIX + ":runebound:editor:select-stat:mutation:" + index,
+            selectedMutationStat === index ? ButtonStyle.Success : ButtonStyle.Primary
+          ))
+        ),
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          button("−10", REALM_PREFIX + ":runebound:editor:adjust:mutation:" + selectedMutationStat + ":-10", ButtonStyle.Secondary),
+          button("−1", REALM_PREFIX + ":runebound:editor:adjust:mutation:" + selectedMutationStat + ":-1", ButtonStyle.Secondary),
+          button("+1", REALM_PREFIX + ":runebound:editor:adjust:mutation:" + selectedMutationStat + ":1", ButtonStyle.Secondary),
+          button("+10", REALM_PREFIX + ":runebound:editor:adjust:mutation:" + selectedMutationStat + ":10", ButtonStyle.Secondary)
+        )
+      ];
   const embed = new EmbedBuilder().setColor(0x7B2CBF)
     .setAuthor({ name: "✦ WIZARDS OF ARK  /  RUNEBOUND MERCHANT" })
     .setTitle(stage === "base" ? "🧮 RUNEBOUND • BASE STATS" : "🧬 RUNEBOUND • MUTATION STATS")
     .setDescription(stage === "base"
       ? "All **six base stats** are shown together below. Select any stat to enter its exact value from **0 to 999**. Exclude mutations, imprint bonuses and manually added levels."
-      : "Enter mutation points for the same six stats. Each value is **0 to 999**. The calculator totals all six automatically.\n\n**Page " + (page + 1) + " of 2** • Mutation total currently **" + totalMutations + "** points.")
-    .addFields(visible.map(index => ({ name: RUNEBOUND_EDITOR_STATS[index], value: "▰ **" + values[index] + "**", inline: true })))
+      : "All **six mutation stats** are shown together. Select a stat, then use **−10 / −1 / +1 / +10** to adjust it. Select **Set Exact** for a precise value from **0 to 999**. Mutation total: **" + totalMutations + "** points."))
+    .addFields(visible.map(index => ({ name: RUNEBOUND_EDITOR_STATS[index], value: (stage === "mutation" && selectedMutationStat === index ? "▶ " : "▰ ") + "**" + values[index] + "**", inline: true })))
     .addFields({ name: stage === "base" ? "Base stats" : "Mutation total", value: stage === "base" ? "All six shown on one page" : totalMutations + " points", inline: true },
       { name: "Other fees", value: (draft.otherFees ?? 0).toLocaleString("en-US") + " points", inline: true })
     .setFooter({ text: "The Wizards of Ark • RuneBound • Changes are private to your calculation" });
-  const pageRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    button("◀ Previous", REALM_PREFIX + ":runebound:editor:page:" + Math.max(0, page - 1), ButtonStyle.Secondary).setDisabled(page === 0),
-    button("Page " + (page + 1) + " / 2", REALM_PREFIX + ":runebound:editor:page-indicator:" + page, ButtonStyle.Secondary).setDisabled(true),
-    button("Next ▶", REALM_PREFIX + ":runebound:editor:page:" + Math.min(1, page + 1), ButtonStyle.Secondary).setDisabled(page === 1)
-  );
   const actionRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    ...(stage === "mutation" ? [button("✎ Set Exact", REALM_PREFIX + ":runebound:editor:set:mutation:" + selectedMutationStat, ButtonStyle.Primary)] : []),
     button(stage === "base" ? "🧬 Mutation Stats" : "🩶 Base Stats", REALM_PREFIX + ":runebound:editor:stage:" + (stage === "base" ? "mutation" : "base"), ButtonStyle.Secondary),
     button("💠 Other Fees", REALM_PREFIX + ":runebound:editor:fees", ButtonStyle.Secondary),
     button("🧮 Calculate", REALM_PREFIX + ":runebound:editor:calculate", ButtonStyle.Success),
     button("◀ Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary)
   );
-  return { embeds: [embed], components: [...statRows, ...(stage === "mutation" ? [pageRow] : []), actionRow] };
+  return { embeds: [embed], components: [...statRows, actionRow] };
 }
 function runeBoundReadNumber(interaction: ModalSubmitInteraction, id: string): number | null {
   const raw = interaction.fields.getTextInputValue(id).trim();
@@ -772,6 +782,17 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   if (section.startsWith("runebound:editor:")) {
     if (!interaction.isButton() || !interaction.guildId) return true;
     const draft = runeBoundDraft(interaction.guildId, interaction.user.id);
+    if (section.startsWith("runebound:editor:select-stat:")) {
+      const parts = section.split(":");
+      const stage = parts[3] as RuneBoundEditorStage;
+      const index = Number(parts[4]);
+      if (stage !== "mutation" || !Number.isInteger(index) || index < 0 || index > 5) {
+        await interaction.reply({ content: "❌ That mutation stat selection is invalid.", flags: MessageFlags.Ephemeral }); return true;
+      }
+      draft.selectedMutationStat = index;
+      draft.editorStage = "mutation";
+      await interaction.update(runeBoundEditorView(interaction.guildId, interaction.user.id)); return true;
+    }
     if (section.startsWith("runebound:editor:adjust:")) {
       const parts = section.split(":");
       const stage = parts[3] as RuneBoundEditorStage;
@@ -803,6 +824,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
       const stage = section.slice("runebound:editor:stage:".length);
       if (stage !== "base" && stage !== "mutation") { await interaction.reply({ content: "❌ That calculator section is invalid.", flags: MessageFlags.Ephemeral }); return true; }
       draft.editorStage = stage; draft.editorPage = 0;
+      if (stage === "mutation") draft.selectedMutationStat ??= 0;
       await interaction.update(runeBoundEditorView(interaction.guildId, interaction.user.id)); return true;
     }
     if (section === "runebound:editor:fees") { await interaction.showModal(runeBoundFeesModal(draft.otherFees ?? 0)); return true; }
