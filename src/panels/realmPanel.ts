@@ -303,15 +303,15 @@ function runeBoundSetupView(guildId: string, userId: string) {
   const continueButton = button("Continue to base stats", REALM_PREFIX + ":runebound:setup");
   continueButton.setDisabled(draft.tier === null || draft.tek === null);
   const variantNote = draft.creatureVariant
-    ? "\\n🧬 **Variant detected:** " + draft.creatureVariant + " • inherits " + (draft.baseCreatureName || draft.creatureName) + "'s tier."
+    ? "\n🧬 **Variant detected:** " + draft.creatureVariant + " • inherits " + (draft.baseCreatureName || draft.creatureName) + "'s tier."
     : "";
   return {
     embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 RUNEBOUND MERCHANT • CREATURE SETUP")
       .setDescription("**Creature:** " + (draft.creatureName || "Not selected") +
-        "\\n**Base creature:** " + (draft.baseCreatureName || "—") +
-        "\\n**Automatically assigned tier:** **" + (RUNEBOUND_TIERS.find(item => item.value === draft.tier)?.label || "Not found") + "**" +
+        "\n**Base creature:** " + (draft.baseCreatureName || "—") +
+        "\n**Automatically assigned tier:** **" + (RUNEBOUND_TIERS.find(item => item.value === draft.tier)?.label || "Not found") + "**" +
         variantNote +
-        "\\n\\nThe creature tier is read from the approved WoA master list. Choose Standard or Tek below; Tek keeps its existing surcharge. Each base stat is priced independently.")],
+        "\n\nThe creature tier is read from the approved WoA master list. Choose Standard or Tek below; Tek keeps its existing surcharge. Each base stat is priced independently.")],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(...variantButtons),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔎 Change Creature", REALM_PREFIX + ":runebound:start", ButtonStyle.Secondary), continueButton, button("◀ RuneBound", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))
