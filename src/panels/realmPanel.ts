@@ -597,7 +597,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
         embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ CREATURE NOT FOUND").setDescription("That name is not in the approved WoA tier list. Check the spelling or try the base creature name. No tier has been guessed.")],
         components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔎 Try Another Creature", REALM_PREFIX + ":runebound:start", ButtonStyle.Primary), button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))]
       };
-      if (interaction.isFromMessage() && interaction.message.ephemeral) await interaction.update(response);
+      if (interaction.isFromMessage() && interaction.message.flags.has(MessageFlags.Ephemeral)) await interaction.update(response);
       else await interaction.reply({ ...response, flags: MessageFlags.Ephemeral });
       return true;
     }
@@ -609,11 +609,16 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
       creatureVariant: match.variant
     });
     const setup = runeBoundSetupView(interaction.guildId, interaction.user.id);
-    if (interaction.isFromMessage() && interaction.message.ephemeral) await interaction.update(setup);
+    if (interaction.isFromMessage() && interaction.message.flags.has(MessageFlags.Ephemeral)) await interaction.update(setup);
     else await interaction.reply({ ...setup, flags: MessageFlags.Ephemeral });
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:stats:core") {
+    // Only message-backed modal submissions can update the calculator message.
+    if (!interaction.isFromMessage()) {
+      await interaction.reply({ content: "❌ This RuneBound form is no longer attached to the calculator. Please start again.", flags: MessageFlags.Ephemeral });
+      return true;
+    }
     if (!interaction.guildId) {
       await interaction.update({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ RUNEBOUND • SERVER REQUIRED").setDescription("Use RuneBound Merchant inside the WoA server.")], components: [] });
       return true;
@@ -638,6 +643,11 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:stats:extras") {
+    // Only message-backed modal submissions can update the calculator message.
+    if (!interaction.isFromMessage()) {
+      await interaction.reply({ content: "❌ This RuneBound form is no longer attached to the calculator. Please start again.", flags: MessageFlags.Ephemeral });
+      return true;
+    }
     if (!interaction.guildId) {
       await interaction.update({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ RUNEBOUND • SERVER REQUIRED").setDescription("Use RuneBound Merchant inside the WoA server.")], components: [] });
       return true;
