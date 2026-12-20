@@ -390,3 +390,16 @@ model WoACommunityXpTransaction {
   @@index([guildId, userId, createdAt])
   @@index([guildId, userId, source, createdAt])
 }
+
+
+model WoACommunityMonthlyChampion {
+  guildId   String
+  monthKey  String
+  userId    String
+  displayName String
+  xp        Int
+  createdAt DateTime @default(now())
+  @@id([guildId, monthKey])
+  @@index([guildId, createdAt])
+  @@index([userId, createdAt])
+}
