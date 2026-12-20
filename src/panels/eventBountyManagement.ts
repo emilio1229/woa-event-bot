@@ -88,7 +88,7 @@ async function showEvents(interaction: ButtonInteraction) {
     backButton()
   ));
   await interaction.update({
-    embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🏆 Events & Community Review").setDescription(description)],
+    embeds: [new EmbedBuilder().setColor(0x542080).setAuthor({ name: "✦ THE WIZARDS OF ARK  /  HIGH COUNCIL" }).setTitle("🏆 Events & Community Review").setFooter({ text: "THE WIZARDS OF ARK  ✦  COMMUNITY MANAGEMENT" }).setDescription(description)],
     components: rows
   });
 }
@@ -98,7 +98,7 @@ async function showBounties(interaction: ButtonInteraction) {
     ? bounties.map(bounty => `📜 **${bounty.dinos.join(", ")}** — ${bounty.stats.join(", ")} ▸ 40–50`).join("\n")
     : "No active bounties.";
   await interaction.update({
-    embeds: [new EmbedBuilder().setTitle("📜 Bounties").setDescription(description)],
+    embeds: [new EmbedBuilder().setColor(0x542080).setAuthor({ name: "✦ THE WIZARDS OF ARK  /  HIGH COUNCIL" }).setTitle("📜 Bounties").setFooter({ text: "THE WIZARDS OF ARK  ✦  WEEKLY HUNT" }).setDescription(description)],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setCustomId("woa:council:bounties:start").setLabel("✨ Start Bounty").setStyle(ButtonStyle.Primary),
