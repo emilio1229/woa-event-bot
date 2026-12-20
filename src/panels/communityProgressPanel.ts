@@ -3,6 +3,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   EmbedBuilder,
+  StringSelectMenuBuilder,
   UserSelectMenuBuilder,
   type Interaction
 } from "discord.js";
@@ -11,7 +12,9 @@ import {
   getCommunityLeaderboard,
   getCommunityXpBreakdown,
   getCommunityHallOfLegends,
-  getLevelProgress
+  getCommunityMonthlyChampions,
+  getUnlockedCommunityTitles,
+  setCommunityDisplayTitle
 } from "../services/communityProgressService.js";
 
 const PREFIX = "woa:realm:community";
@@ -75,7 +78,7 @@ async function profileView(guildId: string, userId: string, viewerId: string) {
     ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       button("👤 Browse Members", "browse"),
-      ...(!isSelf ? [button("My Profile", "profile")] : []),
+      ...(isSelf ? [button("🏷️ Display Title", "titles")] : [button("My Profile", "profile")]),
       button("◀ Realm Panel", HOME)
     )
   ];
@@ -146,14 +149,42 @@ async function achievementsView(guildId: string, userId: string) {
 }
 
 async function hallView(guildId: string) {
-  const legends = await getCommunityHallOfLegends(guildId);
-  const body = legends.length
+  const [legends, champions] = await Promise.all([
+    getCommunityHallOfLegends(guildId),
+    getCommunityMonthlyChampions(guildId)
+  ]);
+  const championLines = champions.length
+    ? champions.map(item => "• **" + item.monthKey + "** — " + item.displayName + " · " + xp(item.xp)).join("\n")
+    : "The first monthly champion will be recorded when the first monthly competition closes.";
+  const legendLines = legends.length
     ? legends.map((entry, index) => (index + 1) + ". **" + entry.name + "** — " + xp(entry.xp)).join("\n")
     : "The Hall is waiting for its first Level 100 member. The journey is long; the record will be permanent.";
   const embed = new EmbedBuilder().setColor(GOLD).setTitle("👑 HALL OF LEGENDS")
-    .setDescription("Members who reach Level 100 earn a permanent place among WoA's community legends.\n\n" + body)
-    .setFooter({ text: "Wizards of Ark • Lifetime accomplishments" });
+    .setDescription("**MONTHLY CHAMPIONS**\n" + championLines + "\n\n**LEVEL 100 LEGENDS**\n" + legendLines)
+    .setFooter({ text: "Wizards of Ark • Permanent community records" });
   return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Rankings", "leaderboard:lifetime"), button("◀ Realm Panel", HOME))] };
+}
+
+async function titleSelectionView(guildId: string, userId: string) {
+  const data = await getCommunityProfile(guildId, userId);
+  const titles = getUnlockedCommunityTitles(data.profile.totalXp);
+  const select = new StringSelectMenuBuilder()
+    .setCustomId(PREFIX + ":title-select")
+    .setPlaceholder("Choose one of your unlocked titles")
+    .setMinValues(1).setMaxValues(1)
+    .addOptions(titles.map(title => ({
+      label: title,
+      value: title,
+      description: title === data.title ? "Currently displayed on your profile" : "Unlocked title"
+    })));
+  return {
+    embeds: [new EmbedBuilder().setColor(PURPLE).setTitle("🏷️ CHOOSE YOUR DISPLAY TITLE")
+      .setDescription("Your unlocked titles are collected here. Choose one to display on your public WoA Profile. Your progression tier and level remain unchanged.")],
+    components: [
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My Profile", "profile"))
+    ]
+  };
 }
 
 function browseView() {
@@ -177,6 +208,12 @@ export async function handleCommunityProgressInteraction(interaction: Interactio
     return true;
   }
   const action = interaction.customId.slice((PREFIX + ":").length);
+  if (interaction.isStringSelectMenu() && action === "title-select") {
+    const saved = await setCommunityDisplayTitle(interaction.guildId, interaction.user.id, interaction.values[0]);
+    await interaction.update(await profileView(interaction.guildId, interaction.user.id, interaction.user.id));
+    if (!saved) return true;
+    return true;
+  }
   if (interaction.isUserSelectMenu() && action === "member-select") {
     await interaction.update(await profileView(interaction.guildId, interaction.values[0], interaction.user.id));
     return true;
@@ -184,6 +221,7 @@ export async function handleCommunityProgressInteraction(interaction: Interactio
   if (!interaction.isButton()) return true;
   if (action === "profile") await interaction.update(await profileView(interaction.guildId, interaction.user.id, interaction.user.id));
   else if (action === "browse") await interaction.update(browseView());
+  else if (action === "titles") await interaction.update(await titleSelectionView(interaction.guildId, interaction.user.id));
   else if (action === "stats") await interaction.update(await statisticsView(interaction.guildId, interaction.user.id));
   else if (action === "achievements") await interaction.update(await achievementsView(interaction.guildId, interaction.user.id));
   else if (action === "hall") await interaction.update(await hallView(interaction.guildId));
