@@ -184,8 +184,8 @@ export async function getCommunityProfile(guildId: string, userId: string) {
     avatarUrl: member?.avatarUrl ?? null,
     monthlyXp: monthly._sum.amount ?? 0,
     weeklyXp: weekly._sum.amount ?? 0,
-    lifetimeRank: lifetimeRank + 1,
-    monthlyRank: monthlyRank.filter(row => (row._sum.amount ?? 0) > (monthly._sum.amount ?? 0)).length + 1,
+    lifetimeRank: profile.totalXp > 0 ? lifetimeRank + 1 : null,
+    monthlyRank: (monthly._sum.amount ?? 0) > 0 ? monthlyRank.filter(row => (row._sum.amount ?? 0) > (monthly._sum.amount ?? 0)).length + 1 : null,
     title: profile.selectedTitle || tierTitle,
     recent
   };
