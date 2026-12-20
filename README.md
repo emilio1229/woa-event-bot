@@ -1,6 +1,8 @@
-# 🔮 Wizards of Ark — Realm & Event Bot
+# 🔮 The Mystic Wanderer
 
-The official Discord bot powering the interactive **Realm of Wizards** and **High Council** systems for The Wizards of Ark (WoA).
+The Mystic Wanderer is the official WoA Discord companion, guiding members through the Realm Portal, High Council, community systems and Arcane Realm.
+
+
 
 ## ✨ What It Does
 
