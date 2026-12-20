@@ -480,36 +480,10 @@ function runeBoundResultEmbed(result: ReturnType<typeof calculateRuneBoundPrice>
 }
 
 async function showHome(interaction: ButtonInteraction) {
-  const activeBounties = await bountyStore.getActive(interaction.guild!.id);
-  const bountySummary = activeBounties.length
-    ? activeBounties.slice(0, 3).map(bounty => `📜 **${bounty.dinos.join(", ")}** — ${bounty.stats.join(", ")} ▸ 40–50`).join("\n")
-    : "No active bounties right now.";
-
-  const embed = new EmbedBuilder()
-    .setColor(0x7B2CBF)
-    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  REALM PORTAL" })
-    .setTitle("🌌 THE WIZARDS OF ARK REALM")
-    .setDescription("*Wizards, Warlocks & Witches — your portal to the living realms of WoA.*\n\n╭────────────── ✧ ──────────────╮\n**CHOOSE YOUR PATH**\n╰────────────── ✧ ──────────────╯")
-    .addFields(
-      { name: "🔮 Arcane Realm", value: "Create your Wizard, cast spells, duel other Wizards, collect relics and climb the Trials.", inline: false },
-      { name: "🎟️ Raffles", value: "Active community giveaways", inline: true },
-      { name: "📜 Bounties", value: bountySummary, inline: true },
-      { name: "🏆 Events", value: "Upcoming gatherings — mark yourself Going from the Events panel.", inline: true }
-    )
-    .setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  THE REALM AWAITS" });
-
-  const components = [
-    new ActionRowBuilder<ButtonBuilder>().addComponents(
-      button("🌌 Arcane Realm", "woa:arcane:open"),
-      button("🎟️ Raffles", `${REALM_PREFIX}:raffles`),
-      button("📜 Bounties", `${REALM_PREFIX}:bounties`)
-    ),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(
-      button("🏆 Events", `${REALM_PREFIX}:events`), button("📚 Codex", `${REALM_PREFIX}:codex`), button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`)
-    )
-  ];
-
-  await interaction.update({ embeds: [embed], components });
+  // Always return to the same illustrated Realm Portal used by /realm.
+  // This keeps the portal artwork, copy, and chamber names consistent
+  // instead of rebuilding the older text-only home panel.
+  await interaction.update(await buildRealmPanel(interaction.guildId));
 }
 
 async function showUnknown(interaction: ButtonInteraction, section: string) { await interaction.update({ content: `❌ Unknown Realm section: ${section}`, embeds: [], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Home", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] }); }
