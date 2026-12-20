@@ -417,7 +417,7 @@ function runeBoundShopOptionsView(guildId: string, userId: string) {
   rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(proceed, button("◀ Items", REALM_PREFIX + ":runebound:shop:category:" + item.category, ButtonStyle.Secondary)));
   return { embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 SHOP ITEM • " + item.name.toUpperCase())
     .setDescription("**Listed minimum:** " + item.price.toLocaleString("en-GB") + " points each" + (item.detail ? "\n" + item.detail : "") +
-      (item.category === "saddles" ? "\n\nSelect Standard or Tek. Enter the saddle armour rating and durability; the calculator applies the approved caps and determines the price band automatically. Above-cap saddles are rejected." :
+      (item.category === "saddles" ? "\n\nSelect Standard or Tek. Enter the saddle armour rating and durability; the calculator applies the armour cap and a universal **1,400 durability cap** for both Standard and Tek saddles. Above-cap saddles are rejected." :
        item.quality ? "\n\nChoose the manual quality price band. Numeric stat caps for this equipment category are not included in the current approved pricing schedule, so automatic calculation is not yet possible." : "") +
       (item.cursed ? "\n\nChoose whether the item is a Cursed variant." : ""))], components: rows };
 }
@@ -425,7 +425,7 @@ function runeBoundShopQuantityModal(saddle = false) {
   const modal = new ModalBuilder().setCustomId(REALM_PREFIX + ":runebound:shop:submit").setTitle("RuneBound • Shop Quantity");
   if (saddle) modal.addComponents(
     new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("armour").setLabel("Saddle armour rating").setPlaceholder("e.g. 100").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(8)),
-    new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("durability").setLabel("Saddle durability").setPlaceholder("e.g. 1500").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(8))
+    new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("durability").setLabel("Saddle durability (max 1400)").setPlaceholder("e.g. 1200").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(8))
   );
   modal.addComponents(
     new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("quantity").setLabel("Quantity").setPlaceholder("1").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(5)),
@@ -437,7 +437,7 @@ function runeBoundShopResultEmbed(result: ReturnType<typeof calculateRuneBoundSh
   const embed = new EmbedBuilder().setColor(0x4C9A78).setTitle("🧾 RUNEBOUND MERCHANT • SHOP VALUATION")
     .setDescription("**Item:** " + result.item.name + "\n**Quantity:** " + result.quantity.toLocaleString("en-GB") +
       (result.item.quality ? "\n**Quality price band:** " + result.qualityPercent + "%" : "") +
-      (result.qualityRatio !== undefined ? "\n**Saddle armour:** " + result.armourValue + " / " + (result.saddleType === "tek" ? "223.2" : "124") + " (" + result.qualityRatio.toFixed(1) + "%)\n**Durability:** " + result.durabilityValue + " / " + (result.saddleType === "tek" ? "2,086" : "1,738") : "") +
+      (result.qualityRatio !== undefined ? "\n**Saddle armour:** " + result.armourValue + " / " + (result.saddleType === "tek" ? "223.2" : "124") + " (" + result.qualityRatio.toFixed(1) + "%)\n**Durability:** " + result.durabilityValue + " / 1,400" : "") +
       (result.cursedUnit ? "\n**Variant:** Cursed" : ""));
   embed.addFields(
     { name: "Approved base minimum", value: result.unitBase.toLocaleString("en-GB") + " points each", inline: true },
@@ -585,16 +585,20 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:creature") {
-    if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!interaction.guildId) {
+      await interaction.reply({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ RUNEBOUND • SERVER REQUIRED").setDescription("Use RuneBound Merchant inside the WoA server.")], flags: MessageFlags.Ephemeral });
+      return true;
+    }
     const key = runeBoundKey(interaction.guildId, interaction.user.id);
     const enteredName = interaction.fields.getTextInputValue("creature").trim();
     const match = getRuneBoundCreatureTier(enteredName);
     if (!match) {
-      await interaction.reply({
-        content: "❌ **Creature not found in the approved WoA tier list.** Check the spelling or try the base creature name. No tier has been guessed.",
-        flags: MessageFlags.Ephemeral,
+      const response = {
+        embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ CREATURE NOT FOUND").setDescription("That name is not in the approved WoA tier list. Check the spelling or try the base creature name. No tier has been guessed.")],
         components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔎 Try Another Creature", REALM_PREFIX + ":runebound:start", ButtonStyle.Primary), button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))]
-      });
+      };
+      if (interaction.isFromMessage() && interaction.message.ephemeral) await interaction.update(response);
+      else await interaction.reply({ ...response, flags: MessageFlags.Ephemeral });
       return true;
     }
     runeBoundDrafts.set(key, {
@@ -604,35 +608,61 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
       baseCreatureName: match.creatureName,
       creatureVariant: match.variant
     });
-    await interaction.reply({ ...runeBoundSetupView(interaction.guildId, interaction.user.id), flags: MessageFlags.Ephemeral });
+    const setup = runeBoundSetupView(interaction.guildId, interaction.user.id);
+    if (interaction.isFromMessage() && interaction.message.ephemeral) await interaction.update(setup);
+    else await interaction.reply({ ...setup, flags: MessageFlags.Ephemeral });
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:stats:core") {
-    if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!interaction.guildId) {
+      await interaction.update({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ RUNEBOUND • SERVER REQUIRED").setDescription("Use RuneBound Merchant inside the WoA server.")], components: [] });
+      return true;
+    }
     const draft = runeBoundDrafts.get(runeBoundKey(interaction.guildId, interaction.user.id));
-    if (!draft || draft.tier === null || draft.tek === null) { await interaction.reply({ content: "❌ Your RuneBound setup expired. Start a new calculation from the Realm.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!draft || draft.tier === null || draft.tek === null) {
+      await interaction.update({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ CALCULATION EXPIRED").setDescription("Your RuneBound setup expired. Start a new calculation from the Realm.")], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("Start Again", REALM_PREFIX + ":runebound:start", ButtonStyle.Primary))] });
+      return true;
+    }
     const ids = ["health", "stamina", "oxygen", "food", "weight"];
     const values = ids.map(id => runeBoundReadNumber(interaction, id));
-    if (values.some(value => value === null)) { await interaction.reply({ content: "❌ Enter whole, non-negative numbers for every base stat. Leave a field blank if it is 0.", flags: MessageFlags.Ephemeral }); return true; }
+    if (values.some(value => value === null)) {
+      await interaction.update({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ CHECK YOUR BASE STATS").setDescription("Enter whole, non-negative numbers for every base stat. Leave a field blank if it is 0.")], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("Re-enter Base Stats", REALM_PREFIX + ":runebound:stats:core:retry", ButtonStyle.Primary))] });
+      return true;
+    }
     draft.firstStats = values as number[];
-    await interaction.reply({ content: "✅ First five base stats saved. Continue with the remaining stats and fees.", flags: MessageFlags.Ephemeral,
-      components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("Continue to stats & fees", REALM_PREFIX + ":runebound:stats:continue"))] });
+    await interaction.update({
+      embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 RUNEBOUND • STEP 2 OF 2")
+        .setDescription("✅ **Base stats saved.**\n\nCreature: **" + (draft.creatureName || draft.baseCreatureName || "Unknown") + "**\nTier: **" + (RUNEBOUND_TIERS.find(item => item.value === draft.tier)?.label || "Unknown") + "**\n\nContinue to enter Melee, Speed, Other Stat, Mutation Points and Other Fees.")],
+      components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("Continue to Stats & Fees", REALM_PREFIX + ":runebound:stats:continue", ButtonStyle.Primary), button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))]
+    });
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:stats:extras") {
-    if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!interaction.guildId) {
+      await interaction.update({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ RUNEBOUND • SERVER REQUIRED").setDescription("Use RuneBound Merchant inside the WoA server.")], components: [] });
+      return true;
+    }
     const key = runeBoundKey(interaction.guildId, interaction.user.id);
     const draft = runeBoundDrafts.get(key);
-    if (!draft || draft.tier === null || draft.tek === null || !draft.firstStats) { await interaction.reply({ content: "❌ Your RuneBound calculation expired. Start again from the Realm.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!draft || draft.tier === null || draft.tek === null || !draft.firstStats) {
+      await interaction.update({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ CALCULATION EXPIRED").setDescription("Your RuneBound calculation expired. Start again from the Realm.")], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("Start Again", REALM_PREFIX + ":runebound:start", ButtonStyle.Primary))] });
+      return true;
+    }
     const ids = ["melee", "speed", "otherStat", "mutations", "otherFees"];
     const values = ids.map(id => runeBoundReadNumber(interaction, id));
-    if (values.some(value => value === null)) { await interaction.reply({ content: "❌ Enter whole, non-negative numbers. Mutation points must be even; leave a field blank if it is 0.", flags: MessageFlags.Ephemeral }); return true; }
+    if (values.some(value => value === null)) {
+      await interaction.update({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ CHECK YOUR ENTRIES").setDescription("Enter whole, non-negative numbers. Mutation points must be even; leave a field blank if it is 0.")], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("Re-enter Stats & Fees", REALM_PREFIX + ":runebound:stats:continue", ButtonStyle.Primary))] });
+      return true;
+    }
     const [melee, speed, otherStat, mutationPoints, otherFees] = values as number[];
-    if (mutationPoints % 2 !== 0) { await interaction.reply({ content: "❌ Mutation points must be entered in steps of 2.", flags: MessageFlags.Ephemeral }); return true; }
+    if (mutationPoints % 2 !== 0) {
+      await interaction.update({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ MUTATION POINTS MUST BE EVEN").setDescription("Mutation points must be entered in steps of 2.")], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("Re-enter Stats & Fees", REALM_PREFIX + ":runebound:stats:continue", ButtonStyle.Primary))] });
+      return true;
+    }
     const stats = [...draft.firstStats, melee, speed, otherStat];
     const result = calculateRuneBoundPrice({ tier: draft.tier, tek: draft.tek, stats, mutationPoints, otherFees });
     runeBoundDrafts.delete(key);
-    await interaction.reply({ embeds: [runeBoundResultEmbed(result)], flags: MessageFlags.Ephemeral,
+    await interaction.update({ embeds: [runeBoundResultEmbed(result)],
       components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Another", REALM_PREFIX + ":runebound:again"), button("📖 Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary)),
         new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))] });
     return true;
@@ -758,6 +788,9 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
       await interaction.update({ content: "❌ Choose both a creature tier and variant first.", embeds: [], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Setup", REALM_PREFIX + ":runebound:start", ButtonStyle.Secondary))] });
     } else await interaction.showModal(runeBoundStatsModal("core"));
     return true;
+  }
+  else if (section === "runebound:stats:core:retry") {
+    await interaction.showModal(runeBoundStatsModal("core")); return true;
   }
   else if (section === "runebound:stats:continue") {
     await interaction.showModal(runeBoundStatsModal("extras")); return true;
