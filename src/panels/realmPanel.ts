@@ -18,6 +18,7 @@ import {
   type StringSelectMenuInteraction
 } from "discord.js";
 import { env } from "../config/env.js";
+import { buildCommunityProgressHomeSummary, handleCommunityProgressInteraction } from "./communityProgressPanel.js";
 import { notifyCouncilOfPendingApproval } from "../services/councilNotificationService.js";
 import { DateTime, IANAZone } from "luxon";
 import { raffleStore } from "../raffleStore.js";
@@ -613,7 +614,7 @@ async function showHome(interaction: ButtonInteraction) {
   // Always return to the same illustrated Realm Portal used by /realm.
   // This keeps the portal artwork, copy, and chamber names consistent
   // instead of rebuilding the older text-only home panel.
-  await interaction.update(await buildRealmPanel(interaction.guildId ?? undefined));
+  await interaction.update(await buildRealmPanel(interaction.guildId ?? undefined, interaction.user.id));
 }
 
 async function showUnknown(interaction: ButtonInteraction, section: string) { await interaction.update({ content: `❌ Unknown Realm section: ${section}`, embeds: [], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Home", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] }); }
@@ -634,7 +635,8 @@ function realmCodexSection(section: string) {
   return { embeds: [new EmbedBuilder().setColor(0x542080).setTitle(item.title).setDescription(item.description)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("📚 Codex", `${REALM_PREFIX}:codex`), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] };
 }
 
-export async function buildRealmPanel(guildId?: string) {
+export async function buildRealmPanel(guildId?: string, userId?: string) {
+  const progressSummary = guildId && userId ? await buildCommunityProgressHomeSummary(guildId, userId) : null;
   const activeBounties = guildId ? await bountyStore.getActive(guildId) : [];
   const bountySummary = activeBounties.length
     ? activeBounties.slice(0, 3).map((bounty, index) => "**" + (index + 1) + ". " + bounty.dinos.join(", ") + "**\n⌁ " + bounty.stats.join(", ") + " • Target range 40–50").join("\n\n")
@@ -646,6 +648,7 @@ export async function buildRealmPanel(guildId?: string) {
     .setDescription("*Beyond the veil lies a realm of fellowship, discovery and arcane wonder.*\n\nWelcome to the **Realm Portal** — your gateway to the community's gatherings, challenges, knowledge and the Arcane Realm. Choose a chamber below and begin your journey.")
     .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Arcane%20Realm%20Panel.png")
     .addFields(
+      ...(progressSummary ? [{ name: "✦ YOUR WOA COMMUNITY PROGRESS", value: progressSummary, inline: false }] : []),
       { name: "✧ THE ARCANE REALM", value: "Create your Wizard, master spells, gather relics and test your strength in the Trials.", inline: false },
       { name: "🎟️ THE RITUAL CHAMBER", value: "Discover active community giveaways and claim your chance at the offering.", inline: true },
       { name: "📜 THE HUNT BOARD", value: bountySummary, inline: true },
@@ -655,11 +658,14 @@ export async function buildRealmPanel(guildId?: string) {
     ).setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  CHOOSE YOUR CHAMBER" });
   return { embeds: [portal], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🌌 Arcane Realm", "woa:arcane:open"), button("🎟️ Ritual Chamber", `${REALM_PREFIX}:raffles`), button("📜 Hunt Board", `${REALM_PREFIX}:bounties`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Event Hall", `${REALM_PREFIX}:events`), button("📚 Field Codex", `${REALM_PREFIX}:codex`), button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`))
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Event Hall", `${REALM_PREFIX}:events`), button("📚 Field Codex", `${REALM_PREFIX}:codex`), button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`)),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("👤 My WoA Profile", `${REALM_PREFIX}:community:profile`), button("🏆 Leaderboards", `${REALM_PREFIX}:community:leaderboard:lifetime`), button("📊 XP Statistics", `${REALM_PREFIX}:community:stats`)),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏅 Achievements", `${REALM_PREFIX}:community:achievements`), button("👑 Hall of Legends", `${REALM_PREFIX}:community:hall`), button("🔎 Browse Members", `${REALM_PREFIX}:community:browse`))
   ] };
 }
 
 export async function handleRealmPanel(interaction: Interaction): Promise<boolean> {
+  if (await handleCommunityProgressInteraction(interaction)) return true;
 
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:shop:submit") {
     // Shop modals are launched from the calculator message. Narrow to the message-backed
