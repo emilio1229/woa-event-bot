@@ -12,7 +12,7 @@ const command: CommandModule = {
       return;
     }
 
-    await interaction.reply({ ...buildCouncilPanel(), ephemeral: true });
+    await interaction.reply({ ...(await buildCouncilPanel(interaction.guildId ?? "")), ephemeral: true });
   }
 };
 

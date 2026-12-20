@@ -11,6 +11,9 @@ export type CommunityRaffleSubmission = {
 export async function createCommunityRaffle(input: { guildId: string; creatorId: string; name: string; prize: string; endsAt: number }) {
   return prisma.communityRaffleSubmission.create({ data: { id: randomUUID(), ...input, endsAt: BigInt(input.endsAt), status: "pending" } });
 }
+export async function countPendingCommunityRaffles(guildId: string) {
+  return prisma.communityRaffleSubmission.count({ where: { guildId, status: "pending" } });
+}
 export async function listPendingCommunityRaffles(guildId: string, take = 10) {
   return prisma.communityRaffleSubmission.findMany({ where: { guildId, status: "pending" }, orderBy: { createdAt: "asc" }, take });
 }

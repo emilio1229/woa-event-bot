@@ -51,8 +51,12 @@ export async function listApprovedCommunityEvents(guildId: string, limit = 10) {
   return rows.map(normalize);
 }
 
+export async function countPendingCommunityEvents(guildId: string) {
+  return prisma.communityEvent.count({ where: { guildId, status: "pending" } });
+}
+
 export async function listPendingCommunityEvents(guildId: string, limit = 10) {
-  const rows = await prisma.communityEvent.findMany({ where: { guildId, status: { in: ["pending", "changes_requested"] } }, orderBy: { createdAt: "asc" }, take: limit });
+  const rows = await prisma.communityEvent.findMany({ where: { guildId, status: "pending" }, orderBy: { createdAt: "asc" }, take: limit });
   return rows.map(normalize);
 }
 

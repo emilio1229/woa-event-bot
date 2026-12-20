@@ -38,9 +38,9 @@ import { buildEventRsvpButtons } from "../interactions/buttons/shared.js";
 import { cleanBotMessages } from "../services/channelCleanupService.js";
 import { buildRiddlePanel } from "./riddlePanel.js";
 import { handleArcaneCouncilPanel } from "../arcane/council.js";
-import { listPendingCommunityEvents, listApprovedCommunityEvents, getCommunityEvent, reviewCommunityEvent } from "../services/communityEventService.js";
-import { listPendingCommunityRaffles, getCommunityRaffle, reviewCommunityRaffle, approveCommunityRaffle } from "../services/communityRaffleService.js";
-import { listPendingRuneBoundApprovals, getRuneBoundApproval, approveRuneBoundMutation, rejectRuneBoundMutation } from "../services/runeBoundApprovalService.js";
+import { countPendingCommunityEvents, listPendingCommunityEvents, listApprovedCommunityEvents, getCommunityEvent, reviewCommunityEvent } from "../services/communityEventService.js";
+import { countPendingCommunityRaffles, listPendingCommunityRaffles, getCommunityRaffle, reviewCommunityRaffle, approveCommunityRaffle } from "../services/communityRaffleService.js";
+import { countPendingRuneBoundApprovals, listPendingRuneBoundApprovals, getRuneBoundApproval, approveRuneBoundMutation, rejectRuneBoundMutation } from "../services/runeBoundApprovalService.js";
 import { getLicensedTraderDirectoryHistory, getLicensedTraderDirectoryOverview, getLicensedTraderDirectoryState, refreshLicensedTraderDirectoryCount, setLicensedTraderDirectoryAutoSync, setLicensedTraderAffiliation, syncLicensedTraderDirectory } from "../services/licensedTraderDirectoryService.js";
 
 export const COUNCIL_PREFIX = "woa:council";
@@ -90,7 +90,11 @@ export function isCouncilMember(interaction: Interaction) {
   return Array.from(roleIds).some(roleId => env.councilRoleIds.includes(roleId));
 }
 
-export function buildCouncilPanel() {
+export async function buildCouncilPanel(guildId: string) {
+  const [eventCount, raffleCount, runeBoundCount] = await Promise.all([
+    countPendingCommunityEvents(guildId), countPendingCommunityRaffles(guildId), countPendingRuneBoundApprovals(guildId)
+  ]);
+  const pendingCount = eventCount + raffleCount + runeBoundCount;
   const chamber = new EmbedBuilder()
     .setColor(0x35105C)
     .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  THE HIGH COUNCIL" })
@@ -110,8 +114,10 @@ export function buildCouncilPanel() {
       { name: "🧩 ARCANE SCRIBE", value: "Create and manage community riddles and automatic controls.", inline: true },
       { name: "🔮 ARCANE REALM", value: "Oversee Wizards, Trials and game progression.", inline: true },
       { name: "🪄 TRADER'S REGISTRY", value: "Maintain licensed merchants, affiliations and directory sync.", inline: true }
-    ).setFooter({ text: "✦ THE HIGH COUNCIL CHAMBER  /  WIZARDS, WARLOCKS & WITCHES" });
+    ).addFields({ name: "🔔 PENDING COUNCIL ACTIONS", value: pendingCount ? `**${pendingCount}** item${pendingCount === 1 ? "" : "s"} awaiting review across events, giveaways and RuneBound pricing.` : "All clear. No approvals are waiting right now.", inline: false })
+    .setFooter({ text: "✦ THE HIGH COUNCIL CHAMBER  /  WIZARDS, WARLOCKS & WITCHES" });
   return { embeds: [chamber, operations], components: [
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button(pendingCount ? `🔔 Notifications • ${pendingCount}` : "🔔 Notifications", `${COUNCIL_PREFIX}:notifications`, pendingCount ? ButtonStyle.Danger : ButtonStyle.Secondary)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("💎 Economy", `${COUNCIL_PREFIX}:economy`), button("🎟️ Raffles", `${COUNCIL_PREFIX}:raffles`), button("🏆 Events", `${COUNCIL_PREFIX}:events`), button("📜 Bounties", `${COUNCIL_PREFIX}:bounties`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🎁 Rewards", `${COUNCIL_PREFIX}:rewards`), button("📊 Statistics", `${COUNCIL_PREFIX}:statistics`), button("⚙️ Configuration", `${COUNCIL_PREFIX}:configuration`), button("🧩 Riddles", `${COUNCIL_PREFIX}:riddles`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${COUNCIL_PREFIX}:arcane:home`), button("🛡️ Admin Access", `${COUNCIL_PREFIX}:admin-access`), button("🧹 Channel Cleanup", `${COUNCIL_PREFIX}:cleanup`), button("🪄 Licensed Traders", `${COUNCIL_PREFIX}:licensed-traders`)),
@@ -119,6 +125,29 @@ export function buildCouncilPanel() {
   ] };
 }
 
+async function showCouncilNotifications(interaction: ButtonInteraction) {
+  const guildId = interaction.guildId ?? "";
+  const [eventCount, raffleCount, runeBoundCount, eventRows, raffleRows, runeBoundRows] = await Promise.all([
+    countPendingCommunityEvents(guildId), countPendingCommunityRaffles(guildId), countPendingRuneBoundApprovals(guildId),
+    listPendingCommunityEvents(guildId, 20), listPendingCommunityRaffles(guildId, 10), listPendingRuneBoundApprovals(guildId, 10)
+  ]);
+  const pendingEvents = eventRows.slice(0, 3);
+  const total = eventCount + raffleCount + runeBoundCount;
+  const embed = new EmbedBuilder().setColor(total ? 0x9A6A20 : 0x4C9A78).setTitle("🔔 COUNCIL NOTIFICATION CENTER")
+    .setDescription(total ? `**${total} approval${total === 1 ? "" : "s"} need Council attention.** These counts update whenever you open or refresh this center. Reviewed items disappear automatically.` : "✨ **The Council is all caught up.** No player submissions or pricing requests are waiting for approval.");
+  embed.addFields({ name: `🌿 COMMUNITY EVENT SUBMISSIONS • ${eventCount}`, value: pendingEvents.length ? pendingEvents.map(item => `**${item.title.slice(0, 120)}**\nSubmitted by <@${item.creatorId}> • Starts <t:${Math.floor(new Date(item.startAtIso).getTime() / 1000)}:R>`).join("\n\n") : "No event approvals waiting.", inline: false });
+  embed.addFields({ name: `🎁 COMMUNITY GIVEAWAYS • ${raffleCount}`, value: raffleRows.length ? raffleRows.slice(0, 3).map(item => `**${item.name.slice(0, 120)}**\nHosted by <@${item.creatorId}> • <t:${Math.floor(item.createdAt.getTime() / 1000)}:R>`).join("\n\n") : "No giveaway approvals waiting.", inline: false });
+  embed.addFields({ name: `🧮 RUNEBOUND PRICE APPROVALS • ${runeBoundCount}`, value: runeBoundRows.length ? runeBoundRows.slice(0, 3).map(item => `**${item.creatureName.slice(0, 120)}** • ${item.mutationPoints} mutation points\nSubmitted by <@${item.creatorId}> • <t:${Math.floor(item.createdAt.getTime() / 1000)}:R>`).join("\n\n") : "No RuneBound pricing approvals waiting.", inline: false });
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button(`🌿 Review Events (${eventCount})`, COUNCIL_PREFIX + ":community:review", eventCount ? ButtonStyle.Success : ButtonStyle.Secondary),
+      button(`🎁 Review Giveaways (${raffleCount})`, COUNCIL_PREFIX + ":community-raffles:review", raffleCount ? ButtonStyle.Success : ButtonStyle.Secondary),
+      button(`🧮 Review RuneBound (${runeBoundCount})`, COUNCIL_PREFIX + ":runebound:review", runeBoundCount ? ButtonStyle.Success : ButtonStyle.Secondary)
+    ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔄 Refresh Notifications", COUNCIL_PREFIX + ":notifications", ButtonStyle.Secondary), backButton())
+  ];
+  await interaction.update({ embeds: [embed], components: rows });
+}
 export async function handleCouncilPanel(interaction: Interaction) {
   const supported = interaction.isButton() || interaction.isUserSelectMenu() || interaction.isRoleSelectMenu() || interaction.isStringSelectMenu() || interaction.isChannelSelectMenu() || interaction.isModalSubmit();
   if (!supported || !interaction.customId.startsWith(`${COUNCIL_PREFIX}:`)) return false;
@@ -141,7 +170,8 @@ export async function handleCouncilPanel(interaction: Interaction) {
   if (interaction.isChannelSelectMenu()) { await handleCouncilChannelSelect(interaction); return true; }
   if (interaction.isStringSelectMenu()) { await handleCouncilStringSelect(interaction); return true; }
   const section = interaction.customId.slice(`${COUNCIL_PREFIX}:`.length);
-  if (section === "home") await interaction.update(buildCouncilPanel());
+  if (section === "home") await interaction.update(await buildCouncilPanel(interaction.guildId ?? ""));
+  else if (section === "notifications") await showCouncilNotifications(interaction);
   else if (section === "economy") await showEconomy(interaction);
   else if (section === "economy:assign") await startSigilAssignment(interaction);
   else if (section === "economy:balance") await startSigilBalanceLookup(interaction);
