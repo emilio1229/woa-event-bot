@@ -3,6 +3,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   EmbedBuilder,
+  MessageFlags,
   StringSelectMenuBuilder,
   UserSelectMenuBuilder,
   type Interaction
@@ -24,9 +25,6 @@ const GOLD = 0xD6AE55;
 
 function button(label: string, action: string, style: ButtonStyle = ButtonStyle.Secondary) {
   return new ButtonBuilder().setLabel(label).setCustomId(PREFIX + ":" + action).setStyle(style);
-}
-function backRow() {
-  return new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Realm Panel", HOME));
 }
 function xp(value: number) { return value.toLocaleString("en-US") + " XP"; }
 
