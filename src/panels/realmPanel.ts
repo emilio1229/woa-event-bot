@@ -529,6 +529,9 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   if (section.startsWith("runebound:guide:category:")) {
     await interaction.update(runeBoundGuideCategory(section.slice("runebound:guide:category:".length))); return true;
   }
+  if (section.startsWith("runebound:guide:section:")) {
+    await interaction.update(runeBoundGuideSection(section.slice("runebound:guide:section:".length))); return true;
+  }
   if (section === "runebound:guide:select" && interaction.isStringSelectMenu()) {
     await interaction.update(runeBoundGuideSection(interaction.values[0])); return true;
   }
