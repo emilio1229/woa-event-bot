@@ -6,6 +6,14 @@ export async function createRuneBoundApprovalRequest(input: {
   guildId: string; creatorId: string; creatureName: string; tierLabel: string; tek: boolean;
   baseStats: number[]; mutationStats: number[]; mutationPoints: number; otherFees: number; baseSubtotal: number;
 }) {
+  const pending = await prisma.runeBoundMutationApproval.findMany({
+    where: { guildId: input.guildId, creatorId: input.creatorId, creatureName: input.creatureName, tierLabel: input.tierLabel, tek: input.tek, mutationPoints: input.mutationPoints, status: "pending" },
+    orderBy: { createdAt: "desc" }, take: 20
+  });
+  const existing = pending.find(item => item.otherFees === input.otherFees &&
+    JSON.stringify(item.baseStats) === JSON.stringify(input.baseStats) &&
+    JSON.stringify(item.mutationStats) === JSON.stringify(input.mutationStats));
+  if (existing) return existing;
   return prisma.runeBoundMutationApproval.create({ data: {
     id: randomUUID(), ...input, baseStats: input.baseStats as Prisma.InputJsonValue,
     mutationStats: input.mutationStats as Prisma.InputJsonValue, status: "pending"
