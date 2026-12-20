@@ -131,11 +131,11 @@ async function showCouncilNotifications(interaction: ButtonInteraction) {
     countPendingCommunityEvents(guildId), countPendingCommunityRaffles(guildId), countPendingRuneBoundApprovals(guildId),
     listPendingCommunityEvents(guildId, 20), listPendingCommunityRaffles(guildId, 10), listPendingRuneBoundApprovals(guildId, 10)
   ]);
-  const pendingEvents = eventRows.filter(item => item.status === "pending").slice(0, 3);
+  const pendingEvents = eventRows.slice(0, 3);
   const total = eventCount + raffleCount + runeBoundCount;
   const embed = new EmbedBuilder().setColor(total ? 0x9A6A20 : 0x4C9A78).setTitle("🔔 COUNCIL NOTIFICATION CENTER")
     .setDescription(total ? `**${total} approval${total === 1 ? "" : "s"} need Council attention.** These counts update whenever you open or refresh this center. Reviewed items disappear automatically.` : "✨ **The Council is all caught up.** No player submissions or pricing requests are waiting for approval.");
-  embed.addFields({ name: `🌿 COMMUNITY EVENT SUBMISSIONS • ${eventCount}`, value: pendingEvents.length ? pendingEvents.map(item => `**${item.title.slice(0, 120)}**\nSubmitted by <@${item.creatorId}> • <t:${Math.floor(new Date(item.startAtIso).getTime() / 1000)}:R>`).join("\n\n") : "No event approvals waiting.", inline: false });
+  embed.addFields({ name: `🌿 COMMUNITY EVENT SUBMISSIONS • ${eventCount}`, value: pendingEvents.length ? pendingEvents.map(item => `**${item.title.slice(0, 120)}**\nSubmitted by <@${item.creatorId}> • Starts <t:${Math.floor(new Date(item.startAtIso).getTime() / 1000)}:R>`).join("\n\n") : "No event approvals waiting.", inline: false });
   embed.addFields({ name: `🎁 COMMUNITY GIVEAWAYS • ${raffleCount}`, value: raffleRows.length ? raffleRows.slice(0, 3).map(item => `**${item.name.slice(0, 120)}**\nHosted by <@${item.creatorId}> • <t:${Math.floor(item.createdAt.getTime() / 1000)}:R>`).join("\n\n") : "No giveaway approvals waiting.", inline: false });
   embed.addFields({ name: `🧮 RUNEBOUND PRICE APPROVALS • ${runeBoundCount}`, value: runeBoundRows.length ? runeBoundRows.slice(0, 3).map(item => `**${item.creatureName.slice(0, 120)}** • ${item.mutationPoints} mutation points\nSubmitted by <@${item.creatorId}> • <t:${Math.floor(item.createdAt.getTime() / 1000)}:R>`).join("\n\n") : "No RuneBound pricing approvals waiting.", inline: false });
   const rows: ActionRowBuilder<ButtonBuilder>[] = [
