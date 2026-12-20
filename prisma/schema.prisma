@@ -361,3 +361,32 @@ model AstralSelectionNotification {
   @@index([guildId, userId, readAt])
   @@index([guildId, userId, awardedAt])
 }
+
+
+model WoACommunityProfile {
+  guildId      String
+  userId       String
+  totalXp      Int      @default(0)
+  selectedTitle String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  @@id([guildId, userId])
+  @@index([guildId, totalXp])
+}
+
+model WoACommunityXpTransaction {
+  id          String   @id
+  sourceKey   String   @unique
+  guildId     String
+  userId      String
+  amount      Int
+  source      String
+  details     String
+  fingerprint String?
+  dayKey      String?
+  createdAt   DateTime @default(now())
+  @@unique([guildId, userId, fingerprint, dayKey])
+  @@index([guildId, createdAt])
+  @@index([guildId, userId, createdAt])
+  @@index([guildId, userId, source, createdAt])
+}
