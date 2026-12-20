@@ -585,7 +585,7 @@ function runeBoundResultEmbed(result: ReturnType<typeof calculateRuneBoundPrice>
   }));
   embed.addFields(...fields);
   if (result.requiresCouncil) {
-    embed.addFields({ name: "Minimum price", value: "**Price pending**\nContact the Council for pricing at 102+ mutation points.", inline: false });
+    embed.addFields({ name: "Minimum price", value: "**Price pending**\nYour request is automatically sent to the High Council when you calculate at 102+ mutation points.", inline: false });
   } else {
     embed.addFields({ name: "Minimum price", value: "**" + result.total!.toLocaleString("en-GB") + " points**", inline: false });
   }
