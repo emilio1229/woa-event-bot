@@ -90,13 +90,27 @@ export function isCouncilMember(interaction: Interaction) {
 }
 
 export function buildCouncilPanel() {
-  const embed = new EmbedBuilder().setColor(0x35105C).setAuthor({ name: "✦ THE WIZARDS OF ARK  /  HIGH COUNCIL CHAMBER" }).setTitle("🏛️ THE HIGH COUNCIL").setDescription("Welcome, Council.\n\nThe command center of The Wizards of Ark. Manage the Realm without memorizing commands.").addFields(
-    { name: "💎 Economy", value: "Assign/remove Sigils", inline: true }, { name: "🎟️ Raffles", value: "Start or end community giveaways", inline: true },
-    { name: "🏆 Events", value: "Create scheduled gatherings", inline: true }, { name: "📜 Bounties", value: "Create the weekly Hunt", inline: true },
-    { name: "🎁 Rewards", value: "View the Sigil shop", inline: true }, { name: "📊 Statistics", value: "Realm activity", inline: true },
-    { name: "⚙️ Configuration", value: "Runtime settings", inline: true }, { name: "🧩 Riddles", value: "Create arcane community riddles", inline: true }, { name: "🔮 Arcane Realm", value: "Manage Wizards, Trials and game progression", inline: true }, { name: "🧹 Channel Cleanup", value: "Remove only bot-owned Discord messages", inline: true }, { name: "🪄 Licensed Traders", value: "Manage the approved trader directory and auto-sync", inline: true }
-  ).setFooter({ text: "THE WIZARDS OF ARK  ✦  HIGH COUNCIL CHAMBER" });
-  return { embeds: [embed], components: [
+  const chamber = new EmbedBuilder()
+    .setColor(0x35105C)
+    .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  THE HIGH COUNCIL" })
+    .setTitle("👑 THE HIGH COUNCIL CHAMBER")
+    .setDescription("*The seat of stewardship, where the Realm is guided and its workings are kept in balance.*\n\nWelcome, Council. Every control is gathered here so the keepers of WoA can administer the community without memorizing commands.")
+    .addFields(
+      { name: "✧ REALM STEWARDSHIP", value: "Economy, rewards, statistics and configuration.", inline: true },
+      { name: "✧ COMMUNITY AFFAIRS", value: "Events, raffles, weekly hunts and player submissions.", inline: true },
+      { name: "✧ ARCANE ARCHIVES", value: "Riddles, Wizard progression and the Licensed Trader registry.", inline: true }
+    ).setFooter({ text: "THE WIZARDS OF ARK  ✦  COUNCIL ACCESS ONLY" });
+  const operations = new EmbedBuilder().setColor(0x542080).setTitle("🗝️ CHAMBERS OF ADMINISTRATION")
+    .setDescription("*Select a chamber to open its controls. Existing Council permissions remain in force.*")
+    .addFields(
+      { name: "💎 ECONOMY & REWARDS", value: "Assign or inspect Sigils and review the reward shop.", inline: true },
+      { name: "🎟️ RITUALS & EVENTS", value: "Manage giveaways, scheduled gatherings and the Weekly Hunt.", inline: true },
+      { name: "📊 REALM OVERSIGHT", value: "Review activity, runtime settings and channel cleanup.", inline: true },
+      { name: "🧩 ARCANE SCRIBE", value: "Create and manage community riddles and automatic controls.", inline: true },
+      { name: "🔮 ARCANE REALM", value: "Oversee Wizards, Trials and game progression.", inline: true },
+      { name: "🪄 TRADER'S REGISTRY", value: "Maintain licensed merchants, affiliations and directory sync.", inline: true }
+    ).setFooter({ text: "✦ THE HIGH COUNCIL CHAMBER  /  WIZARDS, WARLOCKS & WITCHES" });
+  return { embeds: [chamber, operations], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("💎 Economy", `${COUNCIL_PREFIX}:economy`), button("🎟️ Raffles", `${COUNCIL_PREFIX}:raffles`), button("🏆 Events", `${COUNCIL_PREFIX}:events`), button("📜 Bounties", `${COUNCIL_PREFIX}:bounties`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🎁 Rewards", `${COUNCIL_PREFIX}:rewards`), button("📊 Statistics", `${COUNCIL_PREFIX}:statistics`), button("⚙️ Configuration", `${COUNCIL_PREFIX}:configuration`), button("🧩 Riddles", `${COUNCIL_PREFIX}:riddles`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${COUNCIL_PREFIX}:arcane:home`), button("🛡️ Admin Access", `${COUNCIL_PREFIX}:admin-access`), button("🧹 Channel Cleanup", `${COUNCIL_PREFIX}:cleanup`), button("🪄 Licensed Traders", `${COUNCIL_PREFIX}:licensed-traders`))
