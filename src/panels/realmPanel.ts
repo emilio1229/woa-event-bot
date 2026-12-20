@@ -322,6 +322,12 @@ function runeBoundReadNumber(interaction: ModalSubmitInteraction, id: string): n
   const value = Number(raw);
   return Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
+function runeBoundReadDecimal(interaction: ModalSubmitInteraction, id: string): number | null {
+  const raw = interaction.fields.getTextInputValue(id).trim();
+  if (!raw || !/^\\d+(?:\\.\\d+)?$/.test(raw)) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
 async function showRuneBoundHome(interaction: ButtonInteraction) {
   await interaction.update({
     embeds: [new EmbedBuilder().setColor(0x7B2CBF).setAuthor({ name: "✦ WIZARDS OF ARK  /  RUNEBOUND MERCHANT" })
@@ -545,7 +551,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     if (!draft || !item) { await interaction.reply({ content: "❌ Your shop calculation expired. Start again from RuneBound Merchant.", flags: MessageFlags.Ephemeral }); return true; }
     const quantity = runeBoundReadNumber(interaction, "quantity");
     const materialCost = runeBoundReadNumber(interaction, "materials");
-    const armourValue = item.category === "saddles" ? runeBoundReadNumber(interaction, "armour") : undefined;
+    const armourValue = item.category === "saddles" ? runeBoundReadDecimal(interaction, "armour") : undefined;
     const durabilityValue = item.category === "saddles" ? runeBoundReadNumber(interaction, "durability") : undefined;
     if (quantity === null || materialCost === null || quantity < 1 || (item.category === "saddles" && (armourValue === null || durabilityValue === null))) { await interaction.reply({ content: "❌ Enter a whole quantity of at least 1 and a non-negative material cost.", flags: MessageFlags.Ephemeral }); return true; }
     try {
