@@ -524,6 +524,7 @@ export async function buildRealmPanel(guildId?: string) {
 
   const embed = new EmbedBuilder()
     .setColor(0x35105C)
+    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  REALM PORTAL" })
     .setTitle("🌌 THE WIZARDS OF ARK REALM")
     .setDescription("*A living portal to the community — and now, the gateway to the Arcane Realm.*")
     .addFields(
@@ -532,7 +533,7 @@ export async function buildRealmPanel(guildId?: string) {
       { name: "📜 ACTIVE BOUNTY BOARD", value: bountySummary, inline: true },
       { name: "🏆 Events", value: "Upcoming gatherings", inline: true }
     )
-    .setFooter({ text: "The Wizards of Ark • Realm Portal" });
+    .setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  THE REALM AWAITS" });
 
   return {
     embeds: [embed],
