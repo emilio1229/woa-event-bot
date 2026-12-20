@@ -6,6 +6,7 @@ import { buildApiServer } from "./api/server.js";
 import { assertRuntimeEnv, env } from "./config/env.js";
 import { applyDatabaseSchema, closePostgresConnection, connectPostgres } from "./database/prisma.js";
 import { registerDiscordSyncHandlers } from "./events/discordSync.js";
+import { registerCommunityProgressHandlers } from "./events/communityProgress.js";
 import { registerLicensedTraderDirectoryHandlers } from "./events/licensedTraderDirectory.js";
 import { syncAllLicensedTraderDirectories } from "./services/licensedTraderDirectoryService.js";
 import { enforceStartupGuildAllowlist, registerGuildCreateAccessControl } from "./events/guildAccessControl.js";
@@ -47,6 +48,7 @@ for (const command of commands) {
 }
 
 registerDiscordSyncHandlers(client);
+registerCommunityProgressHandlers(client);
 registerLicensedTraderDirectoryHandlers(client);
 registerGuildCreateAccessControl(client);
 registerReadyHandler(client);
