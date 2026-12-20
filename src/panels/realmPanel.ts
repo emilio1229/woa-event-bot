@@ -659,8 +659,9 @@ export async function buildRealmPanel(guildId?: string, userId?: string) {
   return { embeds: [portal], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🌌 Arcane Realm", "woa:arcane:open"), button("🎟️ Ritual Chamber", `${REALM_PREFIX}:raffles`), button("📜 Hunt Board", `${REALM_PREFIX}:bounties`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Event Hall", `${REALM_PREFIX}:events`), button("📚 Field Codex", `${REALM_PREFIX}:codex`), button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("👤 My WoA Profile", `${REALM_PREFIX}:community:profile`), button("🏆 Leaderboards", `${REALM_PREFIX}:community:leaderboard:lifetime`), button("📊 XP Statistics", `${REALM_PREFIX}:community:stats`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏅 Achievements", `${REALM_PREFIX}:community:achievements`), button("👑 Hall of Legends", `${REALM_PREFIX}:community:hall`), button("🔎 Browse Members", `${REALM_PREFIX}:community:browse`))
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("👤 My WoA Profile", `${REALM_PREFIX}:community:profile`)
+    )
   ] };
 }
 
