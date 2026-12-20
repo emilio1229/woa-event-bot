@@ -434,6 +434,13 @@ function runeBoundEditorView(guildId: string, userId: string) {
   );
   return { embeds: [embed], components: [...statRows, pageRow, actionRow] };
 }
+function runeBoundReadNumber(interaction: ModalSubmitInteraction, id: string): number | null {
+  const raw = interaction.fields.getTextInputValue(id).trim();
+  if (!raw) return 0;
+  if (!/^\\d+$/.test(raw)) return null;
+  const value = Number(raw);
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
 function runeBoundReadDecimal(interaction: ModalSubmitInteraction, id: string): number | null {
   const raw = interaction.fields.getTextInputValue(id).trim();
   if (!raw || !/^[0-9]+(?:[.][0-9]+)?$/.test(raw)) return null;
