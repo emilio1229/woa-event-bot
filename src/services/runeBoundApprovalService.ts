@@ -20,6 +20,9 @@ export async function createRuneBoundApprovalRequest(input: {
   }});
 }
 
+export async function countPendingRuneBoundApprovals(guildId: string) {
+  return prisma.runeBoundMutationApproval.count({ where: { guildId, status: "pending" } });
+}
 export async function listPendingRuneBoundApprovals(guildId: string, take = 8) {
   return prisma.runeBoundMutationApproval.findMany({ where: { guildId, status: "pending" }, orderBy: { createdAt: "asc" }, take });
 }
