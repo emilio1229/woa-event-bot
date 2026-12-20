@@ -356,7 +356,7 @@ async function handleCouncilChannelSelect(interaction: ChannelSelectMenuInteract
   }
   if (interaction.customId === `${COUNCIL_PREFIX}:cleanup:channel`) {
     const channelId = interaction.values[0];
-    await interaction.update({ embeds: [new EmbedBuilder().setColor(0x35105C).setTitle("🧹 CHANNEL CLEANUP").setDescription(`Selected channel: <#${channelId}>\n\nThis cleanup can **only delete messages authored by WoA-Event-BOT**.\n\n🔒 **Nothing in the database is deleted or changed.**`)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧹 Clean Bot Messages", `${COUNCIL_PREFIX}:cleanup:bot:${channelId}`, ButtonStyle.Danger), button("◀ Choose Another", `${COUNCIL_PREFIX}:cleanup`, ButtonStyle.Secondary), button("✖ Cancel", `${COUNCIL_PREFIX}:home`, ButtonStyle.Secondary))] });
+    await interaction.update({ embeds: [new EmbedBuilder().setColor(0x35105C).setTitle("🧹 CHANNEL CLEANUP").setDescription(`Selected channel: <#${channelId}>\n\nThis cleanup can **only delete messages authored by The Mystic Wanderer**.\n\n🔒 **Nothing in the database is deleted or changed.**`)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧹 Clean Bot Messages", `${COUNCIL_PREFIX}:cleanup:bot:${channelId}`, ButtonStyle.Danger), button("◀ Choose Another", `${COUNCIL_PREFIX}:cleanup`, ButtonStyle.Secondary), button("✖ Cancel", `${COUNCIL_PREFIX}:home`, ButtonStyle.Secondary))] });
     return;
   }
   const match = interaction.customId.match(new RegExp(`^${COUNCIL_PREFIX.replace(":", "\\:")}:post:channel:(event|raffle|bounty)(?::no-role)?$`));
@@ -532,7 +532,7 @@ async function handleLicensedTraderDirectory(interaction: ButtonInteraction, act
 
 async function showCleanup(interaction: ButtonInteraction) {
   const channelMenu = new ChannelSelectMenuBuilder().setCustomId(`${COUNCIL_PREFIX}:cleanup:channel`).setPlaceholder("Choose the channel to clean").setMinValues(1).setMaxValues(1).setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.PublicThread, ChannelType.PrivateThread);
-  await interaction.update({ embeds: [new EmbedBuilder().setColor(0x35105C).setTitle("🧹 CHANNEL CLEANUP").setDescription("Choose a channel to clean.\n\n**Only messages authored by WoA-Event-BOT can be deleted.**\n\n🔒 Sigils, raffle entries, events, bounties, winners, users, and all other database records are never touched.")], components: [new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelMenu), new ActionRowBuilder<ButtonBuilder>().addComponents(button("✖ Cancel", `${COUNCIL_PREFIX}:home`, ButtonStyle.Secondary))] });
+  await interaction.update({ embeds: [new EmbedBuilder().setColor(0x35105C).setTitle("🧹 CHANNEL CLEANUP").setDescription("Choose a channel to clean.\n\n**Only messages authored by The Mystic Wanderer can be deleted.**\n\n🔒 Sigils, raffle entries, events, bounties, winners, users, and all other database records are never touched.")], components: [new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelMenu), new ActionRowBuilder<ButtonBuilder>().addComponents(button("✖ Cancel", `${COUNCIL_PREFIX}:home`, ButtonStyle.Secondary))] });
 }
 
 async function runCleanup(interaction: ButtonInteraction, channelId: string) {
@@ -788,7 +788,7 @@ async function handleCouncilModal(interaction: ModalSubmitInteraction) {
       await updateCouncilPanel(interaction, {
         embeds: [new EmbedBuilder().setTitle("🏆 Events").setDescription(
           missingAccess
-            ? "❌ The bot does not have access to the selected event channel. Choose a normal text/announcement channel where WoA-Event-BOT has **View Channel** and **Send Messages** permission."
+            ? "❌ The bot does not have access to the selected event channel. Choose a normal text/announcement channel where The Mystic Wanderer has **View Channel** and **Send Messages** permission."
             : `❌ The event could not be posted: ${error instanceof Error ? error.message : "Unknown Discord error."}`
         )],
         components: [backButtonRow()]
