@@ -13,11 +13,12 @@ export async function createRuneBoundApprovalRequest(input: {
   const existing = pending.find(item => item.otherFees === input.otherFees &&
     JSON.stringify(item.baseStats) === JSON.stringify(input.baseStats) &&
     JSON.stringify(item.mutationStats) === JSON.stringify(input.mutationStats));
-  if (existing) return existing;
-  return prisma.runeBoundMutationApproval.create({ data: {
+  if (existing) return { request: existing, created: false as const };
+  const request = await prisma.runeBoundMutationApproval.create({ data: {
     id: randomUUID(), ...input, baseStats: input.baseStats as Prisma.InputJsonValue,
     mutationStats: input.mutationStats as Prisma.InputJsonValue, status: "pending"
   }});
+  return { request, created: true as const };
 }
 
 export async function countPendingRuneBoundApprovals(guildId: string) {
