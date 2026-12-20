@@ -31,6 +31,7 @@ import { createCommunityRaffle, listMyCommunityRaffles, getCommunityRaffle, upda
 
 import { confirmHostDelivery, confirmWinnerReceipt, disputeDelivery } from "../services/giveawayDeliveryService.js";
 import { calculateRuneBoundPrice, RUNEBOUND_TIERS } from "../services/runeBoundCalculator.js";
+import { runeBoundGuideHome, runeBoundGuideCategory, runeBoundGuideSection } from "../services/runeBoundMerchantGuide.js";
 
 export const REALM_PREFIX = "woa:realm";
 
@@ -335,7 +336,7 @@ async function showRuneBoundHome(interaction: ButtonInteraction) {
       .setDescription("Calculate a creature's minimum point value using the current WoA tier, Tek, base-stat and mutation rates.\n\n**Base stats:** Enter the creature's base stat points only. Exclude mutations, imprint bonuses and manually added levels. Each stat is priced separately.\n\n**Mutation points:** Enter total mutation stat points in steps of 2. Ignore the ancestry counter. At 102+ points, the price requires Council approval.\n\n**Other fees:** Add any extra rarity or Shiny fee manually.")
       .setFooter({ text: "The Wizards of Ark • RuneBound Merchant" })],
     components: [
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("📖 View Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary)),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("📖 Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary), button("📚 Full Pricing Guide", REALM_PREFIX + ":runebound:guide")),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Realm", REALM_PREFIX + ":home", ButtonStyle.Secondary))
     ]
   });
@@ -347,7 +348,7 @@ function runeBoundRatesView() {
     embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("📖 RUNEBOUND MERCHANT • PRICING CODEX")
       .setDescription("**Creature tier**\nC: 2,000 • B: 4,000 • A: 10,000 • S: 15,000 • Legendary: 20,000\n\n**Variant**\nTek: +4,000\n\n**Per base stat (each stat priced separately)**\n" + base.map(line => "• " + line).join("\n") + "\n\n**Mutation points**\n" + mutations.map(line => "• " + line).join("\n") + "\n\nOther rarity / Shiny fees are entered manually. Rates include the 35% reduction stated in the WoA calculator.")
       .setFooter({ text: "The Wizards of Ark • RuneBound Merchant" })],
-    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("◀ RuneBound", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))]
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("📚 Full Pricing Guide", REALM_PREFIX + ":runebound:guide"), button("◀ RuneBound", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))]
   };
 }
 function runeBoundResultEmbed(result: ReturnType<typeof calculateRuneBoundPrice>) {
@@ -524,6 +525,13 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   const customId = interaction.customId;
   if (!customId.startsWith(REALM_PREFIX)) return false;
   const section = customId.slice(`${REALM_PREFIX}:`.length);
+  if (section === "runebound:guide") { await interaction.update(runeBoundGuideHome()); return true; }
+  if (section.startsWith("runebound:guide:category:")) {
+    await interaction.update(runeBoundGuideCategory(section.slice("runebound:guide:category:".length))); return true;
+  }
+  if (section === "runebound:guide:select" && interaction.isStringSelectMenu()) {
+    await interaction.update(runeBoundGuideSection(interaction.values[0])); return true;
+  }
   if (section === "runebound") { await showRuneBoundHome(interaction as ButtonInteraction); return true; }
   else if (section === "runebound:rates") { await interaction.update(runeBoundRatesView()); return true; }
   else if (section === "runebound:start" || section === "runebound:again") {
