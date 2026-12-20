@@ -31,6 +31,7 @@ import { createCommunityRaffle, listMyCommunityRaffles, getCommunityRaffle, upda
 
 import { confirmHostDelivery, confirmWinnerReceipt, disputeDelivery } from "../services/giveawayDeliveryService.js";
 import { calculateRuneBoundPrice, RUNEBOUND_TIERS } from "../services/runeBoundCalculator.js";
+import { getRuneBoundCreatureTier } from "../services/runeBoundCreatureTiers.js";
 import { runeBoundGuideHome, runeBoundGuideCategory, runeBoundGuideSection } from "../services/runeBoundMerchantGuide.js";
 import { RUNEBOUND_SHOP_CATEGORIES, runeBoundShopItems, findRuneBoundShopItem, calculateRuneBoundShopPrice, type RuneBoundShopCategory } from "../services/runeBoundShopCalculator.js";
 
@@ -270,7 +271,7 @@ async function markEventGoing(interaction: ButtonInteraction, eventId: string) {
 }
 
 
-type RuneBoundDraft = { tier: number | null; tek: boolean | null; firstStats?: number[] };
+type RuneBoundDraft = { tier: number | null; tek: boolean | null; firstStats?: number[]; creatureName?: string; baseCreatureName?: string; creatureVariant?: string | null };
 const runeBoundDrafts = new Map<string, RuneBoundDraft>();
 function runeBoundKey(guildId: string, userId: string) { return guildId + ":" + userId; }
 function runeBoundDraft(guildId: string, userId: string) {
@@ -279,26 +280,41 @@ function runeBoundDraft(guildId: string, userId: string) {
   if (!draft) { draft = { tier: null, tek: null }; runeBoundDrafts.set(key, draft); }
   return draft;
 }
+function runeBoundCreatureModal() {
+  const modal = new ModalBuilder()
+    .setCustomId(REALM_PREFIX + ":runebound:creature")
+    .setTitle("RuneBound • Find Creature");
+  const input = new TextInputBuilder()
+    .setCustomId("creature")
+    .setLabel("Creature name")
+    .setPlaceholder("Rex, Tek Rex, S-Rex, Shiny Rex...")
+    .setStyle(TextInputStyle.Short)
+    .setRequired(true)
+    .setMaxLength(80);
+  modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
+  return modal;
+}
 function runeBoundSetupView(guildId: string, userId: string) {
   const draft = runeBoundDraft(guildId, userId);
-  const tierButtons = RUNEBOUND_TIERS.map(tier => button(
-    (draft.tier === tier.value ? "✓ " : "") + tier.label + " · " + tier.value.toLocaleString("en-GB"),
-    REALM_PREFIX + ":runebound:tier:" + tier.value,
-    draft.tier === tier.value ? ButtonStyle.Success : ButtonStyle.Secondary
-  ));
   const variantButtons = [
     button((draft.tek === false ? "✓ " : "") + "Standard", REALM_PREFIX + ":runebound:variant:standard", draft.tek === false ? ButtonStyle.Success : ButtonStyle.Secondary),
     button((draft.tek === true ? "✓ " : "") + "Tek · +4,000", REALM_PREFIX + ":runebound:variant:tek", draft.tek === true ? ButtonStyle.Success : ButtonStyle.Secondary)
   ];
   const continueButton = button("Continue to base stats", REALM_PREFIX + ":runebound:setup");
   continueButton.setDisabled(draft.tier === null || draft.tek === null);
+  const variantNote = draft.creatureVariant
+    ? "\\n🧬 **Variant detected:** " + draft.creatureVariant + " • inherits " + (draft.baseCreatureName || draft.creatureName) + "'s tier."
+    : "";
   return {
     embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 RUNEBOUND MERCHANT • CREATURE SETUP")
-      .setDescription("Choose a creature tier and variant using the buttons below. Your selections will be highlighted. Each base stat is priced independently.")],
+      .setDescription("**Creature:** " + (draft.creatureName || "Not selected") +
+        "\\n**Base creature:** " + (draft.baseCreatureName || "—") +
+        "\\n**Automatically assigned tier:** **" + (RUNEBOUND_TIERS.find(item => item.value === draft.tier)?.label || "Not found") + "**" +
+        variantNote +
+        "\\n\\nThe creature tier is read from the approved WoA master list. Choose Standard or Tek below; Tek keeps its existing surcharge. Each base stat is priced independently.")],
     components: [
-      new ActionRowBuilder<ButtonBuilder>().addComponents(...tierButtons),
       new ActionRowBuilder<ButtonBuilder>().addComponents(...variantButtons),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(continueButton, button("◀ RuneBound", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔎 Change Creature", REALM_PREFIX + ":runebound:start", ButtonStyle.Secondary), continueButton, button("◀ RuneBound", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))
     ]
   };
 }
@@ -568,6 +584,29 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     }
     return true;
   }
+  if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:creature") {
+    if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
+    const key = runeBoundKey(interaction.guildId, interaction.user.id);
+    const enteredName = interaction.fields.getTextInputValue("creature").trim();
+    const match = getRuneBoundCreatureTier(enteredName);
+    if (!match) {
+      await interaction.reply({
+        content: "❌ **Creature not found in the approved WoA tier list.** Check the spelling or try the base creature name. No tier has been guessed.",
+        flags: MessageFlags.Ephemeral,
+        components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔎 Try Another Creature", REALM_PREFIX + ":runebound:start", ButtonStyle.Primary), button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))]
+      });
+      return true;
+    }
+    runeBoundDrafts.set(key, {
+      tier: match.tierValue,
+      tek: match.tek,
+      creatureName: match.inputName,
+      baseCreatureName: match.creatureName,
+      creatureVariant: match.variant
+    });
+    await interaction.reply({ ...runeBoundSetupView(interaction.guildId, interaction.user.id), flags: MessageFlags.Ephemeral });
+    return true;
+  }
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:stats:core") {
     if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
     const draft = runeBoundDrafts.get(runeBoundKey(interaction.guildId, interaction.user.id));
@@ -693,7 +732,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   else if (section === "runebound:start" || section === "runebound:again") {
     if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
     runeBoundDrafts.set(runeBoundKey(interaction.guildId, interaction.user.id), { tier: null, tek: null });
-    await interaction.update(runeBoundSetupView(interaction.guildId, interaction.user.id)); return true;
+    await interaction.showModal(runeBoundCreatureModal()); return true;
   }
   else if (section.startsWith("runebound:tier:") && interaction.isButton()) {
     const draft = runeBoundDraft(interaction.guild!.id, interaction.user.id);
