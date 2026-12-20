@@ -1,7 +1,7 @@
 import path from "node:path";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
-import { Client, Collection, Events, GatewayIntentBits } from "discord.js";
+import { Client, Collection, Events, GatewayIntentBits, Partials } from "discord.js";
 import { buildApiServer } from "./api/server.js";
 import { assertRuntimeEnv, env } from "./config/env.js";
 import { applyDatabaseSchema, closePostgresConnection, connectPostgres } from "./database/prisma.js";
@@ -29,8 +29,10 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildMessageReactions,
     GatewayIntentBits.MessageContent
-  ]
+  ],
+  partials: [Partials.Channel, Partials.Message, Partials.Reaction]
 }) as BotClient;
 
 client.commands = new Collection<string, CommandModule>();
