@@ -30,7 +30,7 @@ import { cancelCommunityEvent, createCommunityEvent, getCommunityEvent, listAppr
 import { createCommunityRaffle, listMyCommunityRaffles, getCommunityRaffle, updateCommunityRaffle, cancelCommunityRaffle } from "../services/communityRaffleService.js";
 
 import { confirmHostDelivery, confirmWinnerReceipt, disputeDelivery } from "../services/giveawayDeliveryService.js";
-import { calculateRuneBoundPrice, RUNEBOUND_TIERS, RUNEBOUND_STAT_NAMES } from "../services/runeBoundCalculator.js";
+import { calculateRuneBoundPrice, RUNEBOUND_TIERS } from "../services/runeBoundCalculator.js";
 
 export const REALM_PREFIX = "woa:realm";
 
@@ -324,7 +324,7 @@ function runeBoundStatsModal(step: "core" | "extras") {
 function runeBoundReadNumber(interaction: ModalSubmitInteraction, id: string): number | null {
   const raw = interaction.fields.getTextInputValue(id).trim();
   if (!raw) return 0;
-  if (!/^\\d+$/.test(raw)) return null;
+  if (!/^\d+$/.test(raw)) return null;
   const value = Number(raw);
   return Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
