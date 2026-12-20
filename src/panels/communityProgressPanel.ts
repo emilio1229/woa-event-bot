@@ -37,7 +37,7 @@ export async function buildCommunityProgressHomeSummary(guildId: string, userId:
   return "**" + progress.tier + " · Level " + progress.level + "**\n" +
     "✦ " + xp(data.profile.totalXp) + " lifetime\n" +
     bar + " **" + progress.percent + "%** to " + (progress.level >= 100 ? "maximum level" : "Level " + (progress.level + 1)) + "\n" +
-    "This month: **" + xp(data.monthlyXp) + "** · Monthly rank: **#" + data.monthlyRank + "**";
+    "This month: **" + xp(data.monthlyXp) + "** · Monthly rank: **" + (data.monthlyRank ? "#" + data.monthlyRank : "Unranked") + "**";
 }
 
 async function profileView(guildId: string, userId: string, viewerId: string) {
@@ -56,7 +56,7 @@ async function profileView(guildId: string, userId: string, viewerId: string) {
       "\n" + (p.level >= 100 ? "The highest level has been reached." : xp(p.remaining) + " remaining"))
     .addFields(
       { name: "✦ Lifetime XP", value: xp(data.profile.totalXp), inline: true },
-      { name: "🏆 Lifetime Rank", value: "#" + data.lifetimeRank, inline: true },
+      { name: "🏆 Lifetime Rank", value: data.lifetimeRank ? "#" + data.lifetimeRank : "Unranked", inline: true },
       { name: "🌙 Monthly XP", value: xp(data.monthlyXp), inline: true },
       { name: "📅 Weekly XP", value: xp(data.weeklyXp), inline: true },
       { name: "🎖️ Progress Tier", value: p.tier, inline: true },
@@ -113,8 +113,9 @@ async function statisticsView(guildId: string, userId: string) {
     getCommunityProfile(guildId, userId),
     getCommunityXpBreakdown(guildId, userId)
   ]);
+  const sourceNames: Record<string, string> = { message: "Community Messages", reaction: "Reactions Received" };
   const lines = breakdown.length
-    ? breakdown.map(item => "• **" + item.source + "** — " + xp(item.xp) + " across " + item.awards + " awards").join("\n")
+    ? breakdown.map(item => "• **" + (sourceNames[item.source] || item.source) + "** — " + xp(item.xp) + " across " + item.awards + " awards").join("\n")
     : "No XP activity has been recorded yet.";
   const embed = new EmbedBuilder().setColor(PURPLE).setTitle("📊 YOUR XP STATISTICS")
     .setDescription("**Lifetime:** " + xp(data.profile.totalXp) + "\n**This month:** " + xp(data.monthlyXp) + "\n**This week:** " + xp(data.weeklyXp) + "\n\n**XP by activity**\n" + lines)
