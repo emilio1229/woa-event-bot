@@ -586,15 +586,16 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   }
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:creature") {
     if (!interaction.guildId) {
-      await interaction.update({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ RUNEBOUND • SERVER REQUIRED").setDescription("Use RuneBound Merchant inside the WoA server.")], components: [] });
+      await interaction.reply({ embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ RUNEBOUND • SERVER REQUIRED").setDescription("Use RuneBound Merchant inside the WoA server.")], flags: MessageFlags.Ephemeral });
       return true;
     }
     const key = runeBoundKey(interaction.guildId, interaction.user.id);
     const enteredName = interaction.fields.getTextInputValue("creature").trim();
     const match = getRuneBoundCreatureTier(enteredName);
     if (!match) {
-      await interaction.update({
+      await interaction.reply({
         embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ CREATURE NOT FOUND").setDescription("That name is not in the approved WoA tier list. Check the spelling or try the base creature name. No tier has been guessed.")],
+        flags: MessageFlags.Ephemeral,
         components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔎 Try Another Creature", REALM_PREFIX + ":runebound:start", ButtonStyle.Primary), button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))]
       });
       return true;
@@ -606,7 +607,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
       baseCreatureName: match.creatureName,
       creatureVariant: match.variant
     });
-    await interaction.update(runeBoundSetupView(interaction.guildId, interaction.user.id));
+    await interaction.reply({ ...runeBoundSetupView(interaction.guildId, interaction.user.id), flags: MessageFlags.Ephemeral });
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:stats:core") {
