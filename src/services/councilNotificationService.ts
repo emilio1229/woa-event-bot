@@ -7,8 +7,8 @@ const COUNCIL_ROLE_FALLBACK = "1459963312895955064";
 export async function getBotCreatorId(client: Client): Promise<string | null> {
   try {
     await client.application.fetch();
-    const owner = client.application.owner as unknown as { id?: string; ownerUserId?: string } | null;
-    return owner?.id ?? owner?.ownerUserId ?? null;
+    const owner = client.application.owner as unknown as { id?: string; ownerId?: string; ownerUserId?: string } | null;
+    return owner?.ownerId ?? owner?.ownerUserId ?? owner?.id ?? null;
   } catch (error) {
     console.warn("Could not resolve the bot application owner for Council notifications:", error);
     return null;
