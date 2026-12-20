@@ -1,0 +1,229 @@
+import { createHash } from "node:crypto";
+import { prisma } from "../database/prisma.js";
+
+export const COMMUNITY_XP = {
+  message: 5,
+  attachmentBonus: 2,
+  messageDiminished: 2,
+  messageMinimum: 1,
+  dailyFullRateMessages: 25,
+  dailyReducedRateMessages: 75
+} as const;
+
+export const COMMUNITY_TIERS = [
+  { name: "Initiate", min: 1, max: 10 },
+  { name: "Apprentice", min: 11, max: 20 },
+  { name: "Spellcaster", min: 21, max: 30 },
+  { name: "Arcanist", min: 31, max: 40 },
+  { name: "Enchanter", min: 41, max: 50 },
+  { name: "Magister", min: 51, max: 60 },
+  { name: "Archmage", min: 61, max: 70 },
+  { name: "Ascendant", min: 71, max: 85 },
+  { name: "Eternal", min: 86, max: 100 }
+] as const;
+
+export function xpRequiredForLevel(level: number): number {
+  if (level <= 1) return 0;
+  return Math.round(80 * Math.pow(level - 1, 1.85));
+}
+
+export function getLevelProgress(totalXp: number) {
+  let level = 1;
+  while (level < 100 && totalXp >= xpRequiredForLevel(level + 1)) level += 1;
+  const currentLevelXp = xpRequiredForLevel(level);
+  const nextLevelXp = level >= 100 ? currentLevelXp : xpRequiredForLevel(level + 1);
+  const earned = Math.max(0, totalXp - currentLevelXp);
+  const needed = Math.max(0, nextLevelXp - currentLevelXp);
+  return {
+    level,
+    currentLevelXp,
+    nextLevelXp,
+    earned,
+    needed,
+    remaining: Math.max(0, nextLevelXp - totalXp),
+    percent: level >= 100 ? 100 : needed > 0 ? Math.min(100, Math.floor((earned / needed) * 100)) : 0,
+    tier: COMMUNITY_TIERS.find(item => level >= item.min && level <= item.max)?.name ?? "Initiate"
+  };
+}
+
+export function currentPeriodStart(period: "month" | "week", now = new Date()) {
+  const start = new Date(now);
+  start.setUTCHours(0, 0, 0, 0);
+  if (period === "month") start.setUTCDate(1);
+  else {
+    const day = start.getUTCDay();
+    start.setUTCDate(start.getUTCDate() - ((day + 6) % 7));
+  }
+  return start;
+}
+
+export async function ensureCommunityProfile(guildId: string, userId: string) {
+  return prisma.woACommunityProfile.upsert({
+    where: { guildId_userId: { guildId, userId } },
+    create: { guildId, userId },
+    update: {}
+  });
+}
+
+export async function recordCommunityMessage(message: {
+  id: string;
+  guildId: string;
+  userId: string;
+  content: string;
+  attachments: Array<{ name: string; size: number; contentType: string | null }>;
+}) {
+  const normalized = message.content.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+  if (!normalized && message.attachments.length === 0) return false;
+  const attachmentSignature = message.attachments
+    .map(item => [item.name.toLowerCase(), item.size, item.contentType ?? ""].join(":"))
+    .sort()
+    .join("|");
+  const fingerprint = createHash("sha256")
+    .update(normalized + "::" + attachmentSignature)
+    .digest("hex");
+  const dayKey = new Date().toISOString().slice(0, 10);
+
+  try {
+    await prisma.$transaction(async tx => {
+      const dailyMessages = await tx.woACommunityXpTransaction.count({
+        where: { guildId: message.guildId, userId: message.userId, source: "message", createdAt: { gte: new Date(dayKey + "T00:00:00.000Z") } }
+      });
+      const base = dailyMessages < COMMUNITY_XP.dailyFullRateMessages
+        ? COMMUNITY_XP.message
+        : dailyMessages < COMMUNITY_XP.dailyReducedRateMessages
+          ? COMMUNITY_XP.messageDiminished
+          : COMMUNITY_XP.messageMinimum;
+      const amount = base + (message.attachments.length > 0 ? COMMUNITY_XP.attachmentBonus : 0);
+      await tx.woACommunityXpTransaction.create({
+        data: {
+          id: message.id,
+          sourceKey: "message:" + message.id,
+          guildId: message.guildId,
+          userId: message.userId,
+          amount,
+          source: "message",
+          details: message.attachments.length > 0 ? "Community chat and shared media" : "Community conversation",
+          fingerprint,
+          dayKey
+        }
+      });
+      await tx.woACommunityProfile.upsert({
+        where: { guildId_userId: { guildId: message.guildId, userId: message.userId } },
+        create: { guildId: message.guildId, userId: message.userId, totalXp: amount },
+        update: { totalXp: { increment: amount } }
+      });
+    });
+    return true;
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return false;
+    throw error;
+  }
+}
+
+async function getNames(guildId: string, userIds: string[]) {
+  if (!userIds.length) return new Map<string, string>();
+  const members = await prisma.discordMember.findMany({
+    where: { guildId, discordUserId: { in: userIds } },
+    select: { discordUserId: true, displayName: true, username: true }
+  });
+  return new Map(members.map(member => [member.discordUserId, member.displayName || member.username]));
+}
+
+export async function getCommunityProfile(guildId: string, userId: string) {
+  const profile = await ensureCommunityProfile(guildId, userId);
+  const monthStart = currentPeriodStart("month");
+  const weekStart = currentPeriodStart("week");
+  const [monthly, weekly, recent, member, lifetimeRank, monthlyRank] = await Promise.all([
+    prisma.woACommunityXpTransaction.aggregate({ where: { guildId, userId, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
+    prisma.woACommunityXpTransaction.aggregate({ where: { guildId, userId, createdAt: { gte: weekStart } }, _sum: { amount: true } }),
+    prisma.woACommunityXpTransaction.findMany({ where: { guildId, userId }, orderBy: { createdAt: "desc" }, take: 8 }),
+    prisma.discordMember.findUnique({ where: { guildId_discordUserId: { guildId, discordUserId: userId } }, select: { displayName: true, username: true, avatarUrl: true } }),
+    prisma.woACommunityProfile.count({ where: { guildId, totalXp: { gt: profile.totalXp } } }),
+    prisma.woACommunityXpTransaction.groupBy({
+      by: ["userId"],
+      where: { guildId, createdAt: { gte: monthStart } },
+      _sum: { amount: true }
+    })
+  ]);
+  const progress = getLevelProgress(profile.totalXp);
+  const tierTitle = progress.tier;
+  return {
+    profile,
+    progress,
+    name: member?.displayName || member?.username || "WoA Member",
+    avatarUrl: member?.avatarUrl ?? null,
+    monthlyXp: monthly._sum.amount ?? 0,
+    weeklyXp: weekly._sum.amount ?? 0,
+    lifetimeRank: lifetimeRank + 1,
+    monthlyRank: monthlyRank.filter(row => (row._sum.amount ?? 0) > (monthly._sum.amount ?? 0)).length + 1,
+    title: profile.selectedTitle || tierTitle,
+    recent
+  };
+}
+
+export async function getCommunityLeaderboard(guildId: string, period: "lifetime" | "month" | "week") {
+  if (period === "lifetime") {
+    const profiles = await prisma.woACommunityProfile.findMany({
+      where: { guildId, totalXp: { gt: 0 } },
+      orderBy: [{ totalXp: "desc" }, { updatedAt: "asc" }],
+      take: 10
+    });
+    const names = await getNames(guildId, profiles.map(profile => profile.userId));
+    return profiles.map(profile => ({
+      userId: profile.userId,
+      name: names.get(profile.userId) ?? "WoA Member",
+      xp: profile.totalXp,
+      level: getLevelProgress(profile.totalXp).level,
+      title: profile.selectedTitle || getLevelProgress(profile.totalXp).tier
+    }));
+  }
+  const start = currentPeriodStart(period);
+  const rows = await prisma.woACommunityXpTransaction.groupBy({
+    by: ["userId"],
+    where: { guildId, createdAt: { gte: start } },
+    _sum: { amount: true },
+    orderBy: { _sum: { amount: "desc" } },
+    take: 10
+  });
+  const names = await getNames(guildId, rows.map(row => row.userId));
+  const profiles = await prisma.woACommunityProfile.findMany({
+    where: { guildId, userId: { in: rows.map(row => row.userId) } }
+  });
+  const byUser = new Map(profiles.map(profile => [profile.userId, profile]));
+  return rows.map(row => {
+    const profile = byUser.get(row.userId);
+    const totalXp = profile?.totalXp ?? 0;
+    const progress = getLevelProgress(totalXp);
+    return {
+      userId: row.userId,
+      name: names.get(row.userId) ?? "WoA Member",
+      xp: row._sum.amount ?? 0,
+      level: progress.level,
+      title: profile?.selectedTitle || progress.tier
+    };
+  });
+}
+
+export async function getCommunityXpBreakdown(guildId: string, userId: string) {
+  const rows = await prisma.woACommunityXpTransaction.groupBy({
+    by: ["source"],
+    where: { guildId, userId },
+    _sum: { amount: true },
+    _count: { _all: true }
+  });
+  return rows.map(row => ({ source: row.source, xp: row._sum.amount ?? 0, awards: row._count._all }));
+}
+
+export async function getCommunityHallOfLegends(guildId: string) {
+  const profiles = await prisma.woACommunityProfile.findMany({
+    where: { guildId, totalXp: { gte: xpRequiredForLevel(100) } },
+    orderBy: { totalXp: "desc" },
+    take: 25
+  });
+  const names = await getNames(guildId, profiles.map(profile => profile.userId));
+  return profiles.map(profile => ({
+    userId: profile.userId,
+    name: names.get(profile.userId) ?? "WoA Member",
+    xp: profile.totalXp
+  }));
+}
