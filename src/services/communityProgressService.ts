@@ -24,25 +24,39 @@ export const COMMUNITY_TIERS = [
 
 export function xpRequiredForLevel(level: number): number {
   if (level <= 1) return 0;
-  return Math.round(80 * Math.pow(level - 1, 1.85));
+  return Math.round(500000 * Math.pow((level - 1) / 99, 1.85));
 }
 
-export function getLevelProgress(totalXp: number) {
-  let level = 1;
-  while (level < 100 && totalXp >= xpRequiredForLevel(level + 1)) level += 1;
+export function getLevelProgress(totalXp: number | bigint) {
+  const lifetimeXp = Math.max(0, Number(totalXp));
+  let low = 1;
+  let high = 2;
+
+  while (xpRequiredForLevel(high) <= lifetimeXp) {
+    low = high;
+    high *= 2;
+  }
+
+  while (low + 1 < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (xpRequiredForLevel(middle) <= lifetimeXp) low = middle;
+    else high = middle;
+  }
+
+  const level = low;
   const currentLevelXp = xpRequiredForLevel(level);
-  const nextLevelXp = level >= 100 ? currentLevelXp : xpRequiredForLevel(level + 1);
-  const earned = Math.max(0, totalXp - currentLevelXp);
-  const needed = Math.max(0, nextLevelXp - currentLevelXp);
+  const nextLevelXp = xpRequiredForLevel(level + 1);
+  const earned = Math.max(0, lifetimeXp - currentLevelXp);
+  const needed = Math.max(1, nextLevelXp - currentLevelXp);
   return {
     level,
     currentLevelXp,
     nextLevelXp,
     earned,
     needed,
-    remaining: Math.max(0, nextLevelXp - totalXp),
-    percent: level >= 100 ? 100 : needed > 0 ? Math.min(100, Math.floor((earned / needed) * 100)) : 0,
-    tier: COMMUNITY_TIERS.find(item => level >= item.min && level <= item.max)?.name ?? "Initiate"
+    remaining: Math.max(0, nextLevelXp - lifetimeXp),
+    percent: Math.min(99, Math.floor((earned / needed) * 100)),
+    tier: COMMUNITY_TIERS.find(item => level >= item.min && level <= item.max)?.name ?? COMMUNITY_TIERS[COMMUNITY_TIERS.length - 1].name
   };
 }
 
@@ -109,8 +123,8 @@ export async function recordCommunityMessage(message: {
       });
       await tx.woACommunityProfile.upsert({
         where: { guildId_userId: { guildId: message.guildId, userId: message.userId } },
-        create: { guildId: message.guildId, userId: message.userId, totalXp: amount },
-        update: { totalXp: { increment: amount } }
+        create: { guildId: message.guildId, userId: message.userId, totalXp: BigInt(amount) },
+        update: { totalXp: { increment: BigInt(amount) } }
       });
     });
     return true;
@@ -148,8 +162,8 @@ export async function recordCommunityReaction(input: { guildId: string; userId: 
       });
       await tx.woACommunityProfile.upsert({
         where: { guildId_userId: { guildId: input.guildId, userId: input.userId } },
-        create: { guildId: input.guildId, userId: input.userId, totalXp: 1 },
-        update: { totalXp: { increment: 1 } }
+        create: { guildId: input.guildId, userId: input.userId, totalXp: BigInt(1) },
+        update: { totalXp: { increment: BigInt(1) } }
       });
     });
     return true;
@@ -194,7 +208,7 @@ export async function getCommunityProfile(guildId: string, userId: string) {
 export async function getCommunityLeaderboard(guildId: string, period: "lifetime" | "month" | "week") {
   if (period === "lifetime") {
     const profiles = await prisma.woACommunityProfile.findMany({
-      where: { guildId, totalXp: { gt: 0 } },
+      where: { guildId, totalXp: { gt: BigInt(0) } },
       orderBy: [{ totalXp: "desc" }, { updatedAt: "asc" }],
       take: 10
     });
@@ -244,14 +258,15 @@ export async function getCommunityXpBreakdown(guildId: string, userId: string) {
   return rows.map(row => ({ source: row.source, xp: row._sum.amount ?? 0, awards: row._count._all }));
 }
 
-export function getUnlockedCommunityTitles(totalXp: number) {
+export function getUnlockedCommunityTitles(totalXp: number | bigint) {
+  const lifetimeXp = Number(totalXp);
   const progress = getLevelProgress(totalXp);
   const tierTitles = COMMUNITY_TIERS.filter(tier => progress.level >= tier.min).map(tier => tier.name);
   const achievementTitles = [
-    ...(totalXp >= 1000 ? ["Finding Your Feet"] : []),
-    ...(totalXp >= 5000 ? ["A Familiar Face"] : []),
-    ...(totalXp >= 25000 ? ["Dedicated"] : []),
-    ...(totalXp >= 75000 ? ["Veteran of WoA"] : []),
+    ...(lifetimeXp >= 1000 ? ["Finding Your Feet"] : []),
+    ...(lifetimeXp >= 5000 ? ["A Familiar Face"] : []),
+    ...(lifetimeXp >= 25000 ? ["Dedicated"] : []),
+    ...(lifetimeXp >= 75000 ? ["Veteran of WoA"] : []),
     ...(progress.level >= 75 ? ["Beyond the Veil"] : [])
   ];
   return [...new Set([...tierTitles, ...achievementTitles])];
@@ -311,7 +326,7 @@ export async function getCommunityMonthlyChampions(guildId: string) {
 
 export async function getCommunityHallOfLegends(guildId: string) {
   const profiles = await prisma.woACommunityProfile.findMany({
-    where: { guildId, totalXp: { gte: xpRequiredForLevel(100) } },
+    where: { guildId, totalXp: { gte: BigInt(xpRequiredForLevel(100)) } },
     orderBy: { totalXp: "desc" },
     take: 25
   });

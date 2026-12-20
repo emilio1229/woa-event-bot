@@ -26,7 +26,7 @@ const GOLD = 0xD6AE55;
 function button(label: string, action: string, style: ButtonStyle = ButtonStyle.Secondary) {
   return new ButtonBuilder().setLabel(label).setCustomId(action === HOME ? HOME : PREFIX + ":" + action).setStyle(style);
 }
-function xp(value: number) { return value.toLocaleString("en-US") + " XP"; }
+function xp(value: number | bigint) { return value.toLocaleString("en-US") + " XP"; }
 
 export async function buildCommunityProgressHomeSummary(guildId: string, userId: string) {
   const data = await getCommunityProfile(guildId, userId);
@@ -36,7 +36,7 @@ export async function buildCommunityProgressHomeSummary(guildId: string, userId:
   const bar = "▰".repeat(filled) + "▱".repeat(barLength - filled);
   return "**" + progress.tier + " · Level " + progress.level + "**\n" +
     "✦ " + xp(data.profile.totalXp) + " lifetime\n" +
-    bar + " **" + progress.percent + "%** to " + (progress.level >= 100 ? "maximum level" : "Level " + (progress.level + 1)) + "\n" +
+    bar + " **" + progress.percent + "%** to " + "Level " + (progress.level + 1) + "\n" +
     "This month: **" + xp(data.monthlyXp) + "** · Monthly rank: **" + (data.monthlyRank ? "#" + data.monthlyRank : "Unranked") + "**";
 }
 
@@ -50,10 +50,9 @@ async function profileView(guildId: string, userId: string, viewerId: string) {
     .setAuthor({ name: "✦ WIZARDS OF ARK  /  MEMBER PROFILE" })
     .setTitle("🪄 " + data.name)
     .setDescription("**" + title + "**\n" + p.tier + " · Level " + p.level + "\n\n" +
-      (p.level >= 100 ? "▰▰▰▰▰▰▰▰▰▰▰▰ **MAX LEVEL**" :
-        "▰".repeat(Math.round(p.percent / 100 * 12)) + "▱".repeat(12 - Math.round(p.percent / 100 * 12)) +
-        " **" + p.percent + "%** to Level " + (p.level + 1)) +
-      "\n" + (p.level >= 100 ? "The highest level has been reached." : xp(p.remaining) + " remaining"))
+      "▰".repeat(Math.round(p.percent / 100 * 12)) + "▱".repeat(12 - Math.round(p.percent / 100 * 12)) +
+      " **" + p.percent + "%** to Level " + (p.level + 1) +
+      "\n" + xp(p.remaining) + " remaining")
     .addFields(
       { name: "✦ Lifetime XP", value: xp(data.profile.totalXp), inline: true },
       { name: "🏆 Lifetime Rank", value: data.lifetimeRank ? "#" + data.lifetimeRank : "Unranked", inline: true },
@@ -157,9 +156,9 @@ async function hallView(guildId: string) {
     : "The first monthly champion will be recorded when the first monthly competition closes.";
   const legendLines = legends.length
     ? legends.map((entry, index) => (index + 1) + ". **" + entry.name + "** — " + xp(entry.xp)).join("\n")
-    : "The Hall is waiting for its first Level 100 member. The journey is long; the record will be permanent.";
+    : "The Hall is waiting for its first Eternal. The journey is long; the record will be permanent.";
   const embed = new EmbedBuilder().setColor(GOLD).setTitle("👑 HALL OF LEGENDS")
-    .setDescription("**MONTHLY CHAMPIONS**\n" + championLines + "\n\n**LEVEL 100 LEGENDS**\n" + legendLines)
+    .setDescription("**MONTHLY CHAMPIONS**\n" + championLines + "\n\n**ETERNAL LEGENDS · LEVEL 100+**\n" + legendLines)
     .setFooter({ text: "Wizards of Ark • Permanent community records" });
   return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Rankings", "leaderboard:lifetime"), button("◀ Realm Panel", HOME))] };
 }
