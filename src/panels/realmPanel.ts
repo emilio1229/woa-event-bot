@@ -429,9 +429,9 @@ function runeBoundEditorView(guildId: string, userId: string) {
     .setAuthor({ name: "✦ WIZARDS OF ARK  /  RUNEBOUND MERCHANT" })
     .setTitle(stage === "base" ? "🧮 RUNEBOUND • BASE STATS" : "🧬 RUNEBOUND • MUTATION STATS")
     .setDescription(stage === "base"
-      ? "All **six base stats** are shown together below. Select any stat to enter its exact value from **0 to 999**. Exclude mutations, imprint bonuses and manually added levels."
+      ? "All **six base stats** are shown together. Select a stat, then use **−10 / −1 / +1 / +10** to adjust it. Select **Set Exact** for a precise value from **0 to 999**. Exclude mutations, imprint bonuses and manually added levels."
       : "All **six mutation stats** are shown together. Select a stat, then use **−10 / −1 / +1 / +10** to adjust it. Select **Set Exact** for a precise value from **0 to 999**. Mutation total: **" + totalMutations + "** points.")
-    .addFields(visible.map(index => ({ name: RUNEBOUND_EDITOR_STATS[index], value: (stage === "mutation" && selectedStat === index ? "▶ " : stage === "base" && selectedStat === index ? "▶ " : "▰ ") + "**" + values[index] + "**", inline: true })))
+    .addFields(visible.map(index => ({ name: RUNEBOUND_EDITOR_STATS[index], value: (selectedStat === index ? "▶ " : "▰ ") + "**" + values[index] + "**", inline: true })))
     .addFields({ name: stage === "base" ? "Base stats" : "Mutation total", value: stage === "base" ? "All six shown on one page" : totalMutations + " points", inline: true },
       { name: "Other fees", value: (draft.otherFees ?? 0).toLocaleString("en-US") + " points", inline: true })
     .setFooter({ text: "The Wizards of Ark • RuneBound • Changes are private to your calculation" });
@@ -781,7 +781,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
       const stage = parts[3] as RuneBoundEditorStage;
       const index = Number(parts[4]);
       if ((stage !== "base" && stage !== "mutation") || !Number.isInteger(index) || index < 0 || index > 5) {
-        await interaction.reply({ content: "❌ That mutation stat selection is invalid.", flags: MessageFlags.Ephemeral }); return true;
+        await interaction.reply({ content: "❌ That stat selection is invalid.", flags: MessageFlags.Ephemeral }); return true;
       }
       draft.selectedStat = index;
       draft.editorStage = stage;
