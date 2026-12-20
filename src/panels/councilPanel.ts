@@ -24,6 +24,7 @@ import {
   type UserSelectMenuInteraction
 } from "discord.js";
 import { env } from "../config/env.js";
+import { getBotCreatorId, getCouncilDmPreference, setCouncilDmPreference } from "../services/councilNotificationService.js";
 import { raffleStore } from "../raffleStore.js";
 import { sigilStore, SIGILS_PER_RAFFLE_ENTRY } from "../sigilStore.js";
 import { buildActiveRaffleEmbed } from "../embedBuilder.js";
@@ -131,6 +132,8 @@ async function showCouncilNotifications(interaction: ButtonInteraction) {
     countPendingCommunityEvents(guildId), countPendingCommunityRaffles(guildId), countPendingRuneBoundApprovals(guildId),
     listPendingCommunityEvents(guildId, 20), listPendingCommunityRaffles(guildId, 10), listPendingRuneBoundApprovals(guildId, 10)
   ]);
+  const [dmEnabled, creatorId] = await Promise.all([getCouncilDmPreference(guildId, interaction.user.id), getBotCreatorId(interaction.client)]);
+  const isCreator = creatorId === interaction.user.id;
   const pendingEvents = eventRows.slice(0, 3);
   const total = eventCount + raffleCount + runeBoundCount;
   const embed = new EmbedBuilder().setColor(total ? 0x9A6A20 : 0x4C9A78).setTitle("🔔 COUNCIL NOTIFICATION CENTER")
@@ -144,6 +147,7 @@ async function showCouncilNotifications(interaction: ButtonInteraction) {
       button(`🎁 Review Giveaways (${raffleCount})`, COUNCIL_PREFIX + ":community-raffles:review", raffleCount ? ButtonStyle.Success : ButtonStyle.Secondary),
       button(`🧮 Review RuneBound (${runeBoundCount})`, COUNCIL_PREFIX + ":runebound:review", runeBoundCount ? ButtonStyle.Success : ButtonStyle.Secondary)
     ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button(isCreator ? "👑 Creator DMs: Always On" : (dmEnabled ? "🔔 My DMs: On" : "🔕 My DMs: Off"), COUNCIL_PREFIX + ":notifications:dm-toggle", isCreator || dmEnabled ? ButtonStyle.Success : ButtonStyle.Secondary)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔄 Refresh Notifications", COUNCIL_PREFIX + ":notifications", ButtonStyle.Secondary), backButton())
   ];
   await interaction.update({ embeds: [embed], components: rows });
@@ -172,6 +176,19 @@ export async function handleCouncilPanel(interaction: Interaction) {
   const section = interaction.customId.slice(`${COUNCIL_PREFIX}:`.length);
   if (section === "home") await interaction.update(await buildCouncilPanel(interaction.guildId ?? ""));
   else if (section === "notifications") await showCouncilNotifications(interaction);
+  else if (section === "notifications:dm-toggle") {
+    const creatorId = await getBotCreatorId(interaction.client);
+    if (creatorId === interaction.user.id) {
+      await showCouncilNotifications(interaction);
+    } else {
+      const enabled = await setCouncilDmPreference(interaction.guildId ?? "", interaction.user.id);
+      await showCouncilNotifications(interaction);
+      await interaction.followUp({
+        content: enabled ? "🔔 You will now receive High Council approval DMs." : "🔕 High Council approval DMs are now turned off for you.",
+        flags: MessageFlags.Ephemeral
+      }).catch(() => null);
+    }
+  }
   else if (section === "economy") await showEconomy(interaction);
   else if (section === "economy:assign") await startSigilAssignment(interaction);
   else if (section === "economy:balance") await startSigilBalanceLookup(interaction);

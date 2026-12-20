@@ -338,6 +338,16 @@ model CommunityRaffleSubmission {
   @@index([guildId, creatorId, status])
 }
 
+model CouncilNotificationPreference {
+  guildId       String
+  discordUserId String
+  enabled       Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  @@id([guildId, discordUserId])
+  @@index([guildId, enabled])
+}
+
 model AstralSelectionNotification {
   id          String   @id
   guildId     String
