@@ -40,6 +40,10 @@ test("supports common creature aliases and punctuation-insensitive names", () =>
   assert.equal(getRuneBoundCreatureTier("Zaldrir")?.creatureName, "Zaldrir Dragon");
   assert.equal(getRuneBoundCreatureTier("Maewing / Maeguana")?.tier, "B");
   assert.equal(getRuneBoundCreatureTier("Scorpion / Titanoscorpius")?.tier, "B");
+  assert.equal(getRuneBoundCreatureTier("S-Spinosaurus")?.creatureName, "Spino");
+  assert.equal(getRuneBoundCreatureTier("S-Magmasaurus")?.creatureName, "Magmasaur");
+  assert.equal(getRuneBoundCreatureTier("S-Trike")?.creatureName, "Triceratops");
+  assert.equal(getRuneBoundCreatureTier("S-Fire Wyvern")?.tier, "S");
 });
 
 test("does not guess tiers for unknown or empty creature names", () => {
