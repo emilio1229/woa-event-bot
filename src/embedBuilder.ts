@@ -5,8 +5,9 @@ export function buildActiveRaffleEmbed(raffle: Raffle, _participantNames: string
   const entryCount = (raffle.entries ?? []).length;
 
   return new EmbedBuilder()
+    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  RITUAL CHAMBER" })
     .setTitle(`🔮 ${raffle.name}`)
-    .setColor(0x4B0082)
+    .setColor(0x35105C)
     .setDescription(
       [
         "A ritual has been cast. The circle hums with quiet power.",
@@ -24,12 +25,14 @@ export function buildActiveRaffleEmbed(raffle: Raffle, _participantNames: string
     .addFields(
       { name: "💠 Entries", value: `${entryCount}`, inline: true }
     )
+    .setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  THE RITUAL CHAMBER" })
     .setImage("attachment://woa_ritual_bg.png");
 }
 
 export function buildRaffleEmbed(raffle: Raffle, entryCount: number) {
   const embed = new EmbedBuilder()
-    .setColor(0x8A2BE2)
+    .setColor(0x542080)
+    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  RITUAL CHAMBER" })
     .setTitle("🔮 Ritual Raffle")
     .addFields(
       { name: "🎁 Offering", value: `**${raffle.prize}**`, inline: false },
@@ -42,7 +45,7 @@ export function buildRaffleEmbed(raffle: Raffle, entryCount: number) {
       { name: "💠 The Bound", value: `${entryCount} ${entryCount === 1 ? "sigil" : "sigils"}` },
       { name: "🧙‍♂️ Invoked Role", value: raffle.tagRole ? `<@&${raffle.tagRole}>` : "None", inline: false }
     );
-    embed.setFooter({ text: "Offer your sigil to the ritual…" });
+    embed.setFooter({ text: "THE WIZARDS OF ARK  ✦  OFFER YOUR SIGIL TO THE RITUAL" });
   }
   return embed;
 }
@@ -50,7 +53,8 @@ export function buildRaffleEmbed(raffle: Raffle, entryCount: number) {
 export function buildRaffleEndedEmbed(raffle: Raffle, entryCount: number, winnerId: string | null = null) {
   if (winnerId) {
     return new EmbedBuilder()
-      .setColor(0xFF4500)
+      .setColor(0xD4AF62)
+      .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  RITUAL CHAMBER" })
       .setTitle("✨ A Champion Has Been Chosen ✨")
       .setDescription("The sigil storm erupts in arcane fury.")
       .addFields(
@@ -63,7 +67,8 @@ export function buildRaffleEndedEmbed(raffle: Raffle, entryCount: number, winner
       .setTimestamp();
   }
   return new EmbedBuilder()
-    .setColor(0x2F4F4F)
+    .setColor(0x35105C)
+    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  RITUAL CHAMBER" })
     .setTitle("Ritual Concluded — No Champion")
     .setDescription("The ritual faded into the void; no winner could be chosen.")
     .addFields(

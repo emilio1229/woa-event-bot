@@ -90,12 +90,12 @@ export function isCouncilMember(interaction: Interaction) {
 }
 
 export function buildCouncilPanel() {
-  const embed = new EmbedBuilder().setTitle("🏛️ THE HIGH COUNCIL").setDescription("Welcome, Council.\n\nThe command center of The Wizards of Ark. Manage the Realm without memorizing commands.").addFields(
+  const embed = new EmbedBuilder().setColor(0x35105C).setAuthor({ name: "✦ THE WIZARDS OF ARK  /  HIGH COUNCIL CHAMBER" }).setTitle("🏛️ THE HIGH COUNCIL").setDescription("Welcome, Council.\n\nThe command center of The Wizards of Ark. Manage the Realm without memorizing commands.").addFields(
     { name: "💎 Economy", value: "Assign/remove Sigils", inline: true }, { name: "🎟️ Raffles", value: "Start or end community giveaways", inline: true },
     { name: "🏆 Events", value: "Create scheduled gatherings", inline: true }, { name: "📜 Bounties", value: "Create the weekly Hunt", inline: true },
     { name: "🎁 Rewards", value: "View the Sigil shop", inline: true }, { name: "📊 Statistics", value: "Realm activity", inline: true },
     { name: "⚙️ Configuration", value: "Runtime settings", inline: true }, { name: "🧩 Riddles", value: "Create arcane community riddles", inline: true }, { name: "🔮 Arcane Realm", value: "Manage Wizards, Trials and game progression", inline: true }, { name: "🧹 Channel Cleanup", value: "Remove only bot-owned Discord messages", inline: true }, { name: "🪄 Licensed Traders", value: "Manage the approved trader directory and auto-sync", inline: true }
-  ).setFooter({ text: "The Wizards of Ark • High Council" });
+  ).setFooter({ text: "THE WIZARDS OF ARK  ✦  HIGH COUNCIL CHAMBER" });
   return { embeds: [embed], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("💎 Economy", `${COUNCIL_PREFIX}:economy`), button("🎟️ Raffles", `${COUNCIL_PREFIX}:raffles`), button("🏆 Events", `${COUNCIL_PREFIX}:events`), button("📜 Bounties", `${COUNCIL_PREFIX}:bounties`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🎁 Rewards", `${COUNCIL_PREFIX}:rewards`), button("📊 Statistics", `${COUNCIL_PREFIX}:statistics`), button("⚙️ Configuration", `${COUNCIL_PREFIX}:configuration`), button("🧩 Riddles", `${COUNCIL_PREFIX}:riddles`)),
@@ -270,7 +270,7 @@ async function handleCouncilChannelSelect(interaction: ChannelSelectMenuInteract
   }
   if (interaction.customId === `${COUNCIL_PREFIX}:cleanup:channel`) {
     const channelId = interaction.values[0];
-    await interaction.update({ embeds: [new EmbedBuilder().setColor(0x4B0082).setTitle("🧹 CHANNEL CLEANUP").setDescription(`Selected channel: <#${channelId}>\n\nThis cleanup can **only delete messages authored by WoA-Event-BOT**.\n\n🔒 **Nothing in the database is deleted or changed.**`)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧹 Clean Bot Messages", `${COUNCIL_PREFIX}:cleanup:bot:${channelId}`, ButtonStyle.Danger), button("◀ Choose Another", `${COUNCIL_PREFIX}:cleanup`, ButtonStyle.Secondary), button("✖ Cancel", `${COUNCIL_PREFIX}:home`, ButtonStyle.Secondary))] });
+    await interaction.update({ embeds: [new EmbedBuilder().setColor(0x35105C).setTitle("🧹 CHANNEL CLEANUP").setDescription(`Selected channel: <#${channelId}>\n\nThis cleanup can **only delete messages authored by WoA-Event-BOT**.\n\n🔒 **Nothing in the database is deleted or changed.**`)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧹 Clean Bot Messages", `${COUNCIL_PREFIX}:cleanup:bot:${channelId}`, ButtonStyle.Danger), button("◀ Choose Another", `${COUNCIL_PREFIX}:cleanup`, ButtonStyle.Secondary), button("✖ Cancel", `${COUNCIL_PREFIX}:home`, ButtonStyle.Secondary))] });
     return;
   }
   const match = interaction.customId.match(new RegExp(`^${COUNCIL_PREFIX.replace(":", "\\:")}:post:channel:(event|raffle|bounty)(?::no-role)?$`));
@@ -325,7 +325,7 @@ async function licensedTraderDirectoryPayload(guild: NonNullable<ButtonInteracti
     "**Last action:** " + (state?.lastAction ?? "No actions recorded"),
     state?.lastError ? "**Last error:** " + state.lastError : null
   ].filter(Boolean).join("\n");
-  const status = new EmbedBuilder().setColor(0x7c3aed).setTitle("🪄 LICENSED TRADER DIRECTORY")
+  const status = new EmbedBuilder().setColor(0x7B2CBF).setTitle("🪄 LICENSED TRADER DIRECTORY")
     .setDescription(description).setFooter({ text: "The Wizards of Ark • High Council Controls" }).setTimestamp();
   return { embeds: detail ? [status, detail] : [status], components: licensedTraderDirectoryRows(enabled), allowedMentions: { parse: [] } };
 }
@@ -347,7 +347,7 @@ async function handleLicensedTraderDirectory(interaction: ButtonInteraction, act
 
   if (action === "affiliation") {
     const menu = new UserSelectMenuBuilder().setCustomId(`${COUNCIL_PREFIX}:licensed-traders:affiliation:user`).setPlaceholder("Choose the Licensed Trader to update").setMinValues(1).setMaxValues(1);
-    await interaction.update({ embeds: [new EmbedBuilder().setColor(0x7c3aed).setTitle("🏷️ SET TRADER TRIBE / SHOP").setDescription("Select the trader whose public Tribe / Shop affiliation you want to set. Only Council members can edit this information.")], components: [new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(menu), new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Back", `${COUNCIL_PREFIX}:licensed-traders`, ButtonStyle.Secondary))] });
+    await interaction.update({ embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🏷️ SET TRADER TRIBE / SHOP").setDescription("Select the trader whose public Tribe / Shop affiliation you want to set. Only Council members can edit this information.")], components: [new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(menu), new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Back", `${COUNCIL_PREFIX}:licensed-traders`, ButtonStyle.Secondary))] });
     return;
   }
 
@@ -396,7 +396,7 @@ async function handleLicensedTraderDirectory(interaction: ButtonInteraction, act
       const lines = overview.members.slice(0, 24).map((member, index) =>
         (index + 1) + ". <@" + member.id + "> — " + member.displayName.replace(/[\r\n]/g, " ").slice(0, 70)
       );
-      detail = new EmbedBuilder().setColor(0x7c3aed).setTitle("👁️ DIRECTORY PREVIEW")
+      detail = new EmbedBuilder().setColor(0x7B2CBF).setTitle("👁️ DIRECTORY PREVIEW")
         .setDescription(lines.length ? lines.join("\n") : "No active Licensed Traders were found.")
         .setFooter({ text: "Showing " + Math.min(overview.members.length, 24) + " of " + overview.members.length + " active traders" });
       notice = "Preview uses current Discord role assignments and does not publish changes.";
@@ -423,7 +423,7 @@ async function handleLicensedTraderDirectory(interaction: ButtonInteraction, act
       notice = "Audit completed using current Discord membership and directory messages.";
     } else if (action === "history") {
       const history = await getLicensedTraderDirectoryHistory(guild.id);
-      detail = new EmbedBuilder().setColor(0x7c3aed).setTitle("📜 DIRECTORY SYNC HISTORY")
+      detail = new EmbedBuilder().setColor(0x7B2CBF).setTitle("📜 DIRECTORY SYNC HISTORY")
         .setDescription(history.length
           ? history.slice(-8).reverse().map(item =>
               "• <t:" + Math.floor(new Date(item.at).getTime() / 1000) + ":R> **" + item.action + "**" +
@@ -446,14 +446,14 @@ async function handleLicensedTraderDirectory(interaction: ButtonInteraction, act
 
 async function showCleanup(interaction: ButtonInteraction) {
   const channelMenu = new ChannelSelectMenuBuilder().setCustomId(`${COUNCIL_PREFIX}:cleanup:channel`).setPlaceholder("Choose the channel to clean").setMinValues(1).setMaxValues(1).setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.PublicThread, ChannelType.PrivateThread);
-  await interaction.update({ embeds: [new EmbedBuilder().setColor(0x4B0082).setTitle("🧹 CHANNEL CLEANUP").setDescription("Choose a channel to clean.\n\n**Only messages authored by WoA-Event-BOT can be deleted.**\n\n🔒 Sigils, raffle entries, events, bounties, winners, users, and all other database records are never touched.")], components: [new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelMenu), new ActionRowBuilder<ButtonBuilder>().addComponents(button("✖ Cancel", `${COUNCIL_PREFIX}:home`, ButtonStyle.Secondary))] });
+  await interaction.update({ embeds: [new EmbedBuilder().setColor(0x35105C).setTitle("🧹 CHANNEL CLEANUP").setDescription("Choose a channel to clean.\n\n**Only messages authored by WoA-Event-BOT can be deleted.**\n\n🔒 Sigils, raffle entries, events, bounties, winners, users, and all other database records are never touched.")], components: [new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelMenu), new ActionRowBuilder<ButtonBuilder>().addComponents(button("✖ Cancel", `${COUNCIL_PREFIX}:home`, ButtonStyle.Secondary))] });
 }
 
 async function runCleanup(interaction: ButtonInteraction, channelId: string) {
   await interaction.deferUpdate();
   try {
     const result = await cleanBotMessages(interaction.client, channelId);
-    await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x4B0082).setTitle("🧹 CLEANUP COMPLETE").setDescription(`Channel: <#${channelId}>\n\n**Messages scanned:** ${result.scanned}\n**Bot messages deleted:** ${result.deleted}\n**Messages that could not be deleted:** ${result.failed}\n\n🔒 No database records were changed.`)], components: [backButtonRow()] });
+    await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x35105C).setTitle("🧹 CLEANUP COMPLETE").setDescription(`Channel: <#${channelId}>\n\n**Messages scanned:** ${result.scanned}\n**Bot messages deleted:** ${result.deleted}\n**Messages that could not be deleted:** ${result.failed}\n\n🔒 No database records were changed.`)], components: [backButtonRow()] });
   } catch (error) {
     await interaction.editReply({ content: `❌ Cleanup failed: ${error instanceof Error ? error.message : "Unknown error"}`, embeds: [], components: [backButtonRow()] });
   }
@@ -592,7 +592,7 @@ async function handleCouncilModal(interaction: ModalSubmitInteraction) {
     const affiliation = interaction.fields.getTextInputValue("affiliation").trim().replace(/@/g, "＠");
     await setLicensedTraderAffiliation(guild.id, userId, affiliation, interaction.user.id);
     await syncLicensedTraderDirectory(guild, { manual: true, actorId: interaction.user.id, action: affiliation ? "Trader affiliation published" : "Trader affiliation removed" });
-    await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setColor(0x7c3aed).setTitle("✅ TRADER AFFILIATION SAVED").setDescription(`${member} — **${affiliation || "Affiliation cleared"}**\n\nThe public Approved Traders directory has been refreshed.`)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏷️ Edit Another", `${COUNCIL_PREFIX}:licensed-traders:affiliation`), button("◀ Trader Directory", `${COUNCIL_PREFIX}:licensed-traders`, ButtonStyle.Secondary))], allowedMentions: { parse: [] } });
+    await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("✅ TRADER AFFILIATION SAVED").setDescription(`${member} — **${affiliation || "Affiliation cleared"}**\n\nThe public Approved Traders directory has been refreshed.`)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏷️ Edit Another", `${COUNCIL_PREFIX}:licensed-traders:affiliation`), button("◀ Trader Directory", `${COUNCIL_PREFIX}:licensed-traders`, ButtonStyle.Secondary))], allowedMentions: { parse: [] } });
     return;
   }
   if (id === `${COUNCIL_PREFIX}:configuration:timezone:custom:${interaction.user.id}`) {
@@ -701,7 +701,7 @@ async function handleCouncilModal(interaction: ModalSubmitInteraction) {
     const endsAt = parseTime(duration, timezone);
     if (!prize || endsAt === null || Number.isNaN(endsAt) || endsAt <= Date.now()) { await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setTitle("🎟️ Raffles").setDescription("❌ Provide a prize and a valid future end time.")], components: [backButtonRow()] }); return; }
     const raffle = await raffleStore.create({ guildId: guild.id, channelId: draft.channelId, name, prize, endsAt, tagRole: draft.roleId, invocationText: "Ancient sigils awaken, humming softly in the astral dark.", ritualType: "soul-binding", entries: [], boundUsers: [] });
-    const announcement = await channel.send({ embeds: [new EmbedBuilder().setTitle("🔮 THE RITUAL BEGINS").setDescription(`A WoA community giveaway has begun.\n\n⟐ **Name:** ${name}\n⟐ **Notification:** <@&${draft.roleId}>\n🎁 **Offering:** ${prize}`).setColor(0x4B0082)], allowedMentions: { roles: [draft.roleId] } });
+    const announcement = await channel.send({ embeds: [new EmbedBuilder().setTitle("🔮 THE RITUAL BEGINS").setDescription(`A WoA community giveaway has begun.\n\n⟐ **Name:** ${name}\n⟐ **Notification:** <@&${draft.roleId}>\n🎁 **Offering:** ${prize}`).setColor(0x35105C)], allowedMentions: { roles: [draft.roleId] } });
     const message = await channel.send({ embeds: [buildActiveRaffleEmbed(raffle)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Join Giveaway", "bindSoul"), button("⚫ Leave Giveaway", "unbindSoul", ButtonStyle.Secondary))], files: ["./assets/woa_ritual_bg.png"] });
     await raffleStore.setMessageId(raffle.id, message.id); postingDrafts.delete(userId); await showRaffles(interaction); return;
   }
@@ -1068,7 +1068,7 @@ async function completeCommunityRaffleApproval(interaction: ButtonInteraction | 
   const raffle = await raffleStore.getById(approved.id);
   if (!raffle) { await interaction.update({ content: "❌ The approved raffle record could not be loaded.", embeds: [], components: [backButtonRow()] }); return; }
   try {
-    const notification = new EmbedBuilder().setTitle("🔮 THE RITUAL BEGINS").setDescription("A WoA community giveaway has begun.\n\n⟐ **Name:** " + raffle.name + "\n⟐ **Hosted by:** <@" + raffle.hostId + ">\n⟐ **Notification:** " + (roleId ? "<@&" + roleId + ">" : "No role selected") + "\n🎁 **Offering:** " + raffle.prize).setColor(0x4B0082);
+    const notification = new EmbedBuilder().setTitle("🔮 THE RITUAL BEGINS").setDescription("A WoA community giveaway has begun.\n\n⟐ **Name:** " + raffle.name + "\n⟐ **Hosted by:** <@" + raffle.hostId + ">\n⟐ **Notification:** " + (roleId ? "<@&" + roleId + ">" : "No role selected") + "\n🎁 **Offering:** " + raffle.prize).setColor(0x35105C);
     const announcement = await channel.send({ content: roleId ? "<@&" + roleId + ">" : undefined, embeds: [notification], allowedMentions: { parse: [], roles: roleId ? [roleId] : [], users: [] } });
     if (roleId) await announcement.edit({ content: null, allowedMentions: { parse: [], roles: [] } });
     const message = await channel.send({ embeds: [buildActiveRaffleEmbed(raffle)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Join Giveaway", "bindSoul"), button("⚫ Leave Giveaway", "unbindSoul", ButtonStyle.Secondary))], files: ["./assets/woa_ritual_bg.png"] });

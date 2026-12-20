@@ -47,7 +47,7 @@ const scenes=[
 function chapterTitle(step:number){if(step>=20)return "*Epilogue: A Page Left Open*";if(step>=17)return "*Chapter V: The Unwritten Sea*";if(step>=14)return "*Chapter IV: The Drowned Archive*";if(step>=11)return "*Chapter III: The Glass Meridian*";if(step>=7)return "*Chapter II: The Blighted Wilds*";return "*Chapter I: The Page That Never Was*";}
 function sceneEmbed(s:StoryState){
  const scene=scenes[Math.min(s.step,scenes.length-1)];
- const e=new EmbedBuilder().setColor(0x6A0DAD).setTitle("📖 THE SAGA OF THE HOLLOW CROWN").setDescription("**"+scene.title+"**\n\n"+scene.body+"\n\n**Current objective**\n"+scene.objective+"\n\n"+chapterTitle(s.step));
+ const e=new EmbedBuilder().setColor(0x542080).setAuthor({name:"✦ THE WIZARDS OF ARK  /  CHRONICLE"}).setTitle("📖 THE SAGA OF THE HOLLOW CROWN").setDescription("**"+scene.title+"**\n\n"+scene.body+"\n\n**Current objective**\n"+scene.objective+"\n\n"+chapterTitle(s.step)).setFooter({text:"THE WIZARDS OF ARK  ✦  THE HOLLOW CROWN CHRONICLE"});
  if(s.step===3)e.addFields({name:"🪄 Your Familiar",value:"**Archive Wisp** • Memory-light familiar\nIt chimes near erased records and begins your familiar-bond journey."});
  if(s.step===2)e.addFields({name:s.encounterCleared?"⚔️ Undercroft secured":"⚔️ Hostile presence detected",value:s.encounterCleared?"The corrupted apprentice has been defeated. The stairwell is clear, and the Chronicle can continue.":"A corrupted apprentice is guarding the sealed stairwell. Defeat it to continue the investigation."});
  if(s.step===4)e.addFields({name:"Choose your lead",value:"**Archive faction:** preserve forbidden knowledge.\n**Veil faction:** protect the Realm from dangerous truths.\nYour choice changes optional quests, not the shared main saga."});
