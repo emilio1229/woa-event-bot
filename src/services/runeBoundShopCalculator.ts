@@ -102,12 +102,30 @@ export function calculateRuneBoundShopPrice(input: {
   qualityPercent?: 25 | 50 | 75 | 100;
   cursed?: boolean;
   materialCost?: number;
+  saddleType?: "standard" | "tek";
+  armourValue?: number;
+  durabilityValue?: number;
 }) {
   const { item, quantity } = input;
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10000) {
     throw new Error("Quantity must be a whole number from 1 to 10,000.");
   }
-  const qualityPercent = item.quality ? (input.qualityPercent ?? 100) : 100;
+  let qualityPercent = item.quality ? (input.qualityPercent ?? 100) : 100;
+  let qualityRatio: number | undefined;
+  if (item.category === "saddles") {
+    if (!input.saddleType || input.armourValue === undefined || input.durabilityValue === undefined) {
+      throw new Error("Enter the saddle type, armour rating and durability before calculating.");
+    }
+    if (![input.armourValue, input.durabilityValue].every(value => Number.isFinite(value) && value >= 0)) {
+      throw new Error("Saddle armour and durability must be valid non-negative numbers.");
+    }
+    const armourCap = input.saddleType === "tek" ? 223.2 : 124;
+    const durabilityCap = input.saddleType === "tek" ? 2086 : 1738;
+    if (input.armourValue > armourCap) throw new Error("This saddle exceeds the approved " + (input.saddleType === "tek" ? "Tek" : "standard") + " armour cap of " + armourCap + ". Above-cap equipment cannot be sold.");
+    if (input.durabilityValue > durabilityCap) throw new Error("This saddle exceeds the approved " + (input.saddleType === "tek" ? "Tek" : "standard") + " durability cap of " + durabilityCap + ". Above-cap equipment cannot be sold.");
+    qualityRatio = input.armourValue / armourCap * 100;
+    qualityPercent = qualityRatio < 50 ? 25 : qualityRatio < 75 ? 50 : qualityRatio < 90 ? 75 : 100;
+  }
   const unitBase = Math.floor(item.price * qualityPercent / 100);
   const cursedUnit = input.cursed && item.cursed === "weapon" ? 600
     : input.cursed && item.cursed === "armour-set" ? 1000
@@ -122,6 +140,10 @@ export function calculateRuneBoundShopPrice(input: {
     item,
     quantity,
     qualityPercent,
+    qualityRatio,
+    saddleType: input.saddleType,
+    armourValue: input.armourValue,
+    durabilityValue: input.durabilityValue,
     unitBase,
     cursedUnit,
     materialCost,
