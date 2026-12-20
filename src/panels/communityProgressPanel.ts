@@ -24,7 +24,7 @@ const PURPLE = 0x542080;
 const GOLD = 0xD6AE55;
 
 function button(label: string, action: string, style: ButtonStyle = ButtonStyle.Secondary) {
-  return new ButtonBuilder().setLabel(label).setCustomId(PREFIX + ":" + action).setStyle(style);
+  return new ButtonBuilder().setLabel(label).setCustomId(action === HOME ? HOME : PREFIX + ":" + action).setStyle(style);
 }
 function xp(value: number) { return value.toLocaleString("en-US") + " XP"; }
 
