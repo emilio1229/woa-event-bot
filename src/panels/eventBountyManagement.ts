@@ -65,48 +65,53 @@ async function showEvents(interaction: ButtonInteraction) {
   const guildId = interaction.guildId ?? "";
   const events = await getUpcomingEvents(guildId, 10);
   const pending = await listPendingCommunityEvents(guildId, 3);
-  const officialDescription = events.length
-    ? events.slice(0, 8).map(event => `🏆 **${event.title}** — <t:${event.startAtUnix}:F>\n${event.description}\nRSVP: ${getEventRsvpSummary(event).going}${event.notes ? `\n📝 ${event.notes}` : ""}`).join("\n\n")
-    : "No upcoming official events.";
-  const communityDescription = pending.length
-    ? pending.map(event => `🕒 **${event.title}** — submitted by <@${event.creatorId}>\n🗺️ ${event.mapLocation} • ${event.category}\n🗓️ <t:${event.startAtUnix}:F> • 🌎 ${event.timezone}\n${event.description}`).join("\n\n")
-    : "No community submissions are awaiting review.";
-  const description = (`**🌿 Pending community submissions**\n${communityDescription}\n\n**🏆 Official WoA events**\n${officialDescription}`).slice(0, 4000);
+  const officialDescription = events.length ? events.slice(0, 8).map(event =>
+    "✦ **" + event.title + "**\n🗓️ <t:" + event.startAtUnix + ":F> • RSVP: **" + getEventRsvpSummary(event).going + "**\n" +
+    (event.description || "No additional inscription.") + (event.notes ? "\n📝 " + event.notes : "")
+  ).join("\n\n") : "*No official gatherings are currently inscribed.*";
+  const communityDescription = pending.length ? pending.map(event =>
+    "🌿 **" + event.title + "** — submitted by <@" + event.creatorId + ">\n🗺️ " + event.mapLocation + " • " + event.category +
+    "\n🗓️ <t:" + event.startAtUnix + ":F> • " + event.timezone + "\n" + event.description
+  ).join("\n\n") : "*No player-hosted gatherings await Council review.*";
+  const description = ("**🌿 SUBMISSIONS AWAITING REVIEW**\n" + communityDescription + "\n\n**🏆 OFFICIAL WOA GATHERINGS**\n" + officialDescription).slice(0, 4000);
   const rows: ActionRowBuilder<ButtonBuilder>[] = [];
-  for (const event of pending) {
-    rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder().setCustomId(`woa:council:community:approve:${event.id}`).setLabel("✅ Approve").setStyle(ButtonStyle.Success),
-      new ButtonBuilder().setCustomId(`woa:council:community:changes:${event.id}`).setLabel("📝 Request Changes").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId(`woa:council:community:reject:${event.id}`).setLabel("❌ Reject").setStyle(ButtonStyle.Danger)
-    ));
-  }
+  for (const event of pending) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setCustomId(`woa:council:community:approve:${event.id}`).setLabel("✅ Approve").setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId(`woa:council:community:changes:${event.id}`).setLabel("📝 Request Changes").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(`woa:council:community:reject:${event.id}`).setLabel("❌ Reject").setStyle(ButtonStyle.Danger)
+  ));
   rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setCustomId("woa:council:events:start").setLabel("✨ Start Event").setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId(`${PREFIX}:events:end`).setLabel("🛑 End Event").setStyle(ButtonStyle.Danger),
-    new ButtonBuilder().setCustomId("woa:council:events:repost").setLabel("📣 Repost Active Events").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("woa:council:events:start").setLabel("✨ Open Event Hall").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId(`${PREFIX}:events:end`).setLabel("🛑 Conclude Event").setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId("woa:council:events:repost").setLabel("📣 Repost Gatherings").setStyle(ButtonStyle.Primary),
     new ButtonBuilder().setCustomId("woa:council:community:review").setLabel("🌿 Review Submissions").setStyle(ButtonStyle.Success),
     backButton()
   ));
-  await interaction.update({
-    embeds: [new EmbedBuilder().setColor(0x542080).setAuthor({ name: "✦ THE WIZARDS OF ARK  /  HIGH COUNCIL" }).setTitle("🏆 Events & Community Review").setFooter({ text: "THE WIZARDS OF ARK  ✦  COMMUNITY MANAGEMENT" }).setDescription(description)],
-    components: rows
-  });
+  await interaction.update({ embeds: [new EmbedBuilder().setColor(0x542080)
+    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  THE EVENT HALL" })
+    .setTitle("🏆 THE EVENT HALL")
+    .setDescription("*The gathering ledger — where official celebrations and community-hosted adventures meet.*\n\n" + description)
+    .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Arcane%20Realm%20Panel.png")
+    .setFooter({ text: "HIGH COUNCIL  ✦  EVENT STEWARDSHIP" })], components: rows });
 }
+
 async function showBounties(interaction: ButtonInteraction) {
   const bounties = await bountyStore.getActive(interaction.guildId ?? "");
-  const description = bounties.length
-    ? bounties.map(bounty => `📜 **${bounty.dinos.join(", ")}** — ${bounty.stats.join(", ")} ▸ 40–50`).join("\n")
-    : "No active bounties.";
-  await interaction.update({
-    embeds: [new EmbedBuilder().setColor(0x542080).setAuthor({ name: "✦ THE WIZARDS OF ARK  /  HIGH COUNCIL" }).setTitle("📜 Bounties").setFooter({ text: "THE WIZARDS OF ARK  ✦  WEEKLY HUNT" }).setDescription(description)],
-    components: [
-      new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder().setCustomId("woa:council:bounties:start").setLabel("✨ Start Bounty").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId(`${PREFIX}:bounties:end`).setLabel("🛑 End Bounty").setStyle(ButtonStyle.Danger),
-        backButton()
-      )
-    ]
-  });
+  const description = bounties.length ? bounties.map((bounty, index) =>
+    "**" + (index + 1) + ". " + bounty.dinos.join(", ") + "**\n⌁ Required stat: " + bounty.stats.join(", ") + " • Target range 40–50"
+  ).join("\n\n") : "*The hunt board is quiet. The next challenge will be inscribed by the Council.*";
+  await interaction.update({ embeds: [new EmbedBuilder().setColor(0x35105C)
+    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  THE HUNT BOARD" })
+    .setTitle("📜 THE WEEKLY HUNT")
+    .setDescription("*A call to the survivors: seek the rare, prove your eye and bring your findings to the Realm.*\n\n" + description)
+    .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Bounty%20board%20panel.png")
+    .setFooter({ text: "HIGH COUNCIL  ✦  WEEKLY HUNT" })], components: [
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder().setCustomId("woa:council:bounties:start").setLabel("✨ Inscribe Hunt").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId(`${PREFIX}:bounties:end`).setLabel("🛑 Conclude Hunt").setStyle(ButtonStyle.Danger),
+      backButton()
+    )
+  ] });
 }
 
 async function showEventPicker(interaction: ButtonInteraction) {
