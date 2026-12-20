@@ -9,7 +9,7 @@ import {
 const ASTRAL_PANEL_ID = "woa:realm:astral";
 
 export async function buildRealmPanelWithAstralSelection(guildId?: string, userId?: string) {
-  const panel: any = await buildRealmPanel(guildId);
+  const panel: any = await buildRealmPanel(guildId, userId);
   if (!guildId || !userId) return panel;
 
   const unread = await countUnreadAstralSelectionNotifications(guildId, userId);
