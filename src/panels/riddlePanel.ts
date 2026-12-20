@@ -165,7 +165,7 @@ function buildActiveRiddlesEmbed(riddles: Awaited<ReturnType<typeof riddleStore.
 
 export function buildRiddlePanel() {
   return {
-    embeds: [new EmbedBuilder().setColor(0x35105C).setTitle("🧩 THE ARCANE RIDDLE").setDescription("Inscribe a riddle. The first wizard to solve it claims the Sigil reward.")],
+    embeds: [new EmbedBuilder().setColor(0x35105C).setAuthor({ name: "✦ THE WIZARDS OF ARK  /  ARCANE SCRIBE" }).setTitle("🧩 THE ARCANE RIDDLE").setDescription("Inscribe a riddle. The first wizard to solve it claims the Sigil reward.").setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  THE RIDDLE CHAMBER" })],
     components: [
       row(button("✨ Create Riddle", RIDDLE_PREFIX + ":start"), button("🧠 Generate with AI", RIDDLE_PREFIX + ":ai")),
       row(button("📋 Active Riddles", RIDDLE_PREFIX + ":active"), button("📣 Repost Active Riddle", RIDDLE_PREFIX + ":repost", ButtonStyle.Success)),
