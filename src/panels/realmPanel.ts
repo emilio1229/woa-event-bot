@@ -30,6 +30,7 @@ import { cancelCommunityEvent, createCommunityEvent, getCommunityEvent, listAppr
 import { createCommunityRaffle, listMyCommunityRaffles, getCommunityRaffle, updateCommunityRaffle, cancelCommunityRaffle } from "../services/communityRaffleService.js";
 
 import { confirmHostDelivery, confirmWinnerReceipt, disputeDelivery } from "../services/giveawayDeliveryService.js";
+import { calculateRuneBoundPrice, RUNEBOUND_TIERS, RUNEBOUND_STAT_NAMES } from "../services/runeBoundCalculator.js";
 
 export const REALM_PREFIX = "woa:realm";
 
@@ -266,6 +267,108 @@ async function markEventGoing(interaction: ButtonInteraction, eventId: string) {
   await showEvents(interaction, "🜂 You are now marked **Going** for **" + updated.title + "**.");
 }
 
+
+type RuneBoundDraft = { tier: number | null; tek: boolean | null; firstStats?: number[] };
+const runeBoundDrafts = new Map<string, RuneBoundDraft>();
+function runeBoundKey(guildId: string, userId: string) { return guildId + ":" + userId; }
+function runeBoundDraft(guildId: string, userId: string) {
+  const key = runeBoundKey(guildId, userId);
+  let draft = runeBoundDrafts.get(key);
+  if (!draft) { draft = { tier: null, tek: null }; runeBoundDrafts.set(key, draft); }
+  return draft;
+}
+function runeBoundSetupView(guildId: string, userId: string) {
+  const draft = runeBoundDraft(guildId, userId);
+  const tierMenu = new StringSelectMenuBuilder()
+    .setCustomId(REALM_PREFIX + ":runebound:tier")
+    .setPlaceholder("Choose creature tier")
+    .setMinValues(1).setMaxValues(1)
+    .addOptions(...RUNEBOUND_TIERS.map(tier => ({
+      label: tier.label + " · " + tier.value.toLocaleString("en-GB") + " points",
+      value: String(tier.value),
+      default: draft.tier === tier.value
+    })));
+  const variantMenu = new StringSelectMenuBuilder()
+    .setCustomId(REALM_PREFIX + ":runebound:variant")
+    .setPlaceholder("Choose creature variant")
+    .setMinValues(1).setMaxValues(1)
+    .addOptions(
+      { label: "Standard", value: "standard", default: draft.tek === false },
+      { label: "Tek · +4,000 points", value: "tek", default: draft.tek === true }
+    );
+  const continueButton = button("Continue to base stats", REALM_PREFIX + ":runebound:setup");
+  continueButton.setDisabled(draft.tier === null || draft.tek === null);
+  return {
+    embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 RUNEBOUND MERCHANT • CREATURE SETUP")
+      .setDescription("Choose the creature's tier and variant. The calculator uses the current WoA RuneBound rates; each base stat is priced independently.")],
+    components: [
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(tierMenu),
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(variantMenu),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(continueButton, button("◀ RuneBound", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))
+    ]
+  };
+}
+function runeBoundStatsModal(step: "core" | "extras") {
+  const modal = new ModalBuilder()
+    .setCustomId(REALM_PREFIX + ":runebound:stats:" + step)
+    .setTitle(step === "core" ? "RuneBound • Base Stats 1/2" : "RuneBound • Stats & Fees 2/2");
+  const fields = step === "core"
+    ? [["health", "Health"], ["stamina", "Stamina"], ["oxygen", "Oxygen"], ["food", "Food"], ["weight", "Weight"]]
+    : [["melee", "Melee"], ["speed", "Speed"], ["otherStat", "Other stat"], ["mutations", "Mutation points (even only)"], ["otherFees", "Other fees (points)"]];
+  for (const [id, label] of fields) {
+    const input = new TextInputBuilder().setCustomId(id).setLabel(label).setPlaceholder("0").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(12);
+    modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
+  }
+  return modal;
+}
+function runeBoundReadNumber(interaction: ModalSubmitInteraction, id: string): number | null {
+  const raw = interaction.fields.getTextInputValue(id).trim();
+  if (!raw) return 0;
+  if (!/^\\d+$/.test(raw)) return null;
+  const value = Number(raw);
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+async function showRuneBoundHome(interaction: ButtonInteraction) {
+  await interaction.update({
+    embeds: [new EmbedBuilder().setColor(0x7B2CBF).setAuthor({ name: "✦ WIZARDS OF ARK  /  RUNEBOUND MERCHANT" })
+      .setTitle("🪄 RUNEBOUND MERCHANT")
+      .setDescription("Calculate a creature's minimum point value using the current WoA tier, Tek, base-stat and mutation rates.\n\n**Base stats:** Enter the creature's base stat points only. Exclude mutations, imprint bonuses and manually added levels. Each stat is priced separately.\n\n**Mutation points:** Enter total mutation stat points in steps of 2. Ignore the ancestry counter. At 102+ points, the price requires Council approval.\n\n**Other fees:** Add any extra rarity or Shiny fee manually.")
+      .setFooter({ text: "The Wizards of Ark • RuneBound Merchant" })],
+    components: [
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("📖 View Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary)),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Realm", REALM_PREFIX + ":home", ButtonStyle.Secondary))
+    ]
+  });
+}
+function runeBoundRatesView() {
+  const base = ["0–49: Free", "50–54: +813", "55–59: +1,625", "60–64: +3,250", "65–69: +4,875", "70–74: +6,500", "75–79: +8,125", "80+: +9,750"];
+  const mutations = ["0: Free", "2–10: +650", "12–20: +1,625", "22–40: +3,250", "42–60: +6,500", "62–80: +9,750", "82–100: +13,000", "102+: Council approval required"];
+  return {
+    embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("📖 RUNEBOUND MERCHANT • PRICING CODEX")
+      .setDescription("**Creature tier**\nC: 2,000 • B: 4,000 • A: 10,000 • S: 15,000 • Legendary: 20,000\n\n**Variant**\nTek: +4,000\n\n**Per base stat (each stat priced separately)**\n" + base.map(line => "• " + line).join("\n") + "\n\n**Mutation points**\n" + mutations.map(line => "• " + line).join("\n") + "\n\nOther rarity / Shiny fees are entered manually. Rates include the 35% reduction stated in the WoA calculator.")
+      .setFooter({ text: "The Wizards of Ark • RuneBound Merchant" })],
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("◀ RuneBound", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))]
+  };
+}
+function runeBoundResultEmbed(result: ReturnType<typeof calculateRuneBoundPrice>) {
+  const embed = new EmbedBuilder().setColor(result.requiresCouncil ? 0xD69E36 : 0x4C9A78)
+    .setTitle("🧾 RUNEBOUND MERCHANT • VALUATION")
+    .setDescription("**Tier:** " + result.tierLabel + " • **Variant:** " + (result.tek ? "Tek" : "Standard") + "\nEach base stat is priced independently. Values exclude mutations, imprint bonuses and manually added levels.");
+  const fields = result.fees.filter(fee => fee.amount !== 0).map(fee => ({
+    name: fee.label,
+    value: fee.amount === null ? "Council approval required" : "+" + fee.amount.toLocaleString("en-GB") + " points",
+    inline: true
+  }));
+  embed.addFields(...fields);
+  if (result.requiresCouncil) {
+    embed.addFields({ name: "Minimum price", value: "**Price pending**\nContact the Council for pricing at 102+ mutation points.", inline: false });
+  } else {
+    embed.addFields({ name: "Minimum price", value: "**" + result.total!.toLocaleString("en-GB") + " points**", inline: false });
+  }
+  embed.setFooter({ text: "The Wizards of Ark • RuneBound Merchant" });
+  return embed;
+}
+
 async function showHome(interaction: ButtonInteraction) {
   const activeBounties = await bountyStore.getActive(interaction.guild!.id);
   const bountySummary = activeBounties.length
@@ -292,7 +395,7 @@ async function showHome(interaction: ButtonInteraction) {
       button("📜 Bounties", `${REALM_PREFIX}:bounties`)
     ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(
-      button("🏆 Events", `${REALM_PREFIX}:events`), button("📚 Codex", `${REALM_PREFIX}:codex`)
+      button("🏆 Events", `${REALM_PREFIX}:events`), button("📚 Codex", `${REALM_PREFIX}:codex`), button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`)
     )
   ];
 
@@ -347,13 +450,46 @@ export async function buildRealmPanel(guildId?: string) {
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button("🏆 Events", `${REALM_PREFIX}:events`),
-        button("📚 Codex", `${REALM_PREFIX}:codex`)
+        button("📚 Codex", `${REALM_PREFIX}:codex`),
+        button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`)
       )
     ]
   };
 }
 
 export async function handleRealmPanel(interaction: Interaction): Promise<boolean> {
+
+  if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:stats:core") {
+    if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
+    const draft = runeBoundDrafts.get(runeBoundKey(interaction.guildId, interaction.user.id));
+    if (!draft || draft.tier === null || draft.tek === null) { await interaction.reply({ content: "❌ Your RuneBound setup expired. Start a new calculation from the Realm.", flags: MessageFlags.Ephemeral }); return true; }
+    const ids = ["health", "stamina", "oxygen", "food", "weight"];
+    const values = ids.map(id => runeBoundReadNumber(interaction, id));
+    if (values.some(value => value === null)) { await interaction.reply({ content: "❌ Enter whole, non-negative numbers for every base stat. Leave a field blank if it is 0.", flags: MessageFlags.Ephemeral }); return true; }
+    draft.firstStats = values as number[];
+    await interaction.reply({ content: "✅ First five base stats saved. Continue with the remaining stats and fees.", flags: MessageFlags.Ephemeral,
+      components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("Continue to stats & fees", REALM_PREFIX + ":runebound:stats:continue"))] });
+    return true;
+  }
+  if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:stats:extras") {
+    if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
+    const key = runeBoundKey(interaction.guildId, interaction.user.id);
+    const draft = runeBoundDrafts.get(key);
+    if (!draft || draft.tier === null || draft.tek === null || !draft.firstStats) { await interaction.reply({ content: "❌ Your RuneBound calculation expired. Start again from the Realm.", flags: MessageFlags.Ephemeral }); return true; }
+    const ids = ["melee", "speed", "otherStat", "mutations", "otherFees"];
+    const values = ids.map(id => runeBoundReadNumber(interaction, id));
+    if (values.some(value => value === null)) { await interaction.reply({ content: "❌ Enter whole, non-negative numbers. Mutation points must be even; leave a field blank if it is 0.", flags: MessageFlags.Ephemeral }); return true; }
+    const [melee, speed, otherStat, mutationPoints, otherFees] = values as number[];
+    if (mutationPoints % 2 !== 0) { await interaction.reply({ content: "❌ Mutation points must be entered in steps of 2.", flags: MessageFlags.Ephemeral }); return true; }
+    const stats = [...draft.firstStats, melee, speed, otherStat];
+    const result = calculateRuneBoundPrice({ tier: draft.tier, tek: draft.tek, stats, mutationPoints, otherFees });
+    runeBoundDrafts.delete(key);
+    await interaction.reply({ embeds: [runeBoundResultEmbed(result)], flags: MessageFlags.Ephemeral,
+      components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Another", REALM_PREFIX + ":runebound:again"), button("📖 Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary)),
+        new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))] });
+    return true;
+  }
+
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":community:timezone:custom") {
     if (!interaction.guildId) { await interaction.reply({ content: "❌ Choose an event timezone inside a server.", flags: MessageFlags.Ephemeral }); return true; }
     const key = communityDraftKey(interaction.guildId, interaction.user.id);
@@ -388,6 +524,34 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   const customId = interaction.customId;
   if (!customId.startsWith(REALM_PREFIX)) return false;
   const section = customId.slice(`${REALM_PREFIX}:`.length);
+  if (section === "runebound") { await showRuneBoundHome(interaction as ButtonInteraction); return true; }
+  else if (section === "runebound:rates") { await interaction.update(runeBoundRatesView()); return true; }
+  else if (section === "runebound:start" || section === "runebound:again") {
+    if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
+    runeBoundDrafts.set(runeBoundKey(interaction.guildId, interaction.user.id), { tier: null, tek: null });
+    await interaction.update(runeBoundSetupView(interaction.guildId, interaction.user.id)); return true;
+  }
+  else if (section === "runebound:tier" && interaction.isStringSelectMenu()) {
+    const draft = runeBoundDraft(interaction.guild!.id, interaction.user.id);
+    draft.tier = Number(interaction.values[0]);
+    await interaction.update(runeBoundSetupView(interaction.guild!.id, interaction.user.id)); return true;
+  }
+  else if (section === "runebound:variant" && interaction.isStringSelectMenu()) {
+    const draft = runeBoundDraft(interaction.guild!.id, interaction.user.id);
+    draft.tek = interaction.values[0] === "tek";
+    await interaction.update(runeBoundSetupView(interaction.guild!.id, interaction.user.id)); return true;
+  }
+  else if (section === "runebound:setup") {
+    const draft = runeBoundDrafts.get(runeBoundKey(interaction.guild!.id, interaction.user.id));
+    if (!draft || draft.tier === null || draft.tek === null) {
+      await interaction.update({ content: "❌ Choose both a creature tier and variant first.", embeds: [], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Setup", REALM_PREFIX + ":runebound:start", ButtonStyle.Secondary))] });
+    } else await interaction.showModal(runeBoundStatsModal("core"));
+    return true;
+  }
+  else if (section === "runebound:stats:continue") {
+    await interaction.showModal(runeBoundStatsModal("extras")); return true;
+  }
+
   if (section === "home") await showHome(interaction as ButtonInteraction);
   else if (section === "community-raffle:create") await interaction.showModal(buildCommunityRaffleModal());
   else if (section === "community-raffle:mine") await showMyCommunityRaffles(interaction as ButtonInteraction);
