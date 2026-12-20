@@ -91,7 +91,7 @@ async function showEvents(interaction: ButtonInteraction) {
     .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  THE EVENT HALL" })
     .setTitle("🏆 THE EVENT HALL")
     .setDescription("*The gathering ledger — where official celebrations and community-hosted adventures meet.*\n\n" + description)
-    .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Arcane%20Realm%20Panel.png")
+    .setImage("https://raw.githubusercontent.com/emilio1229/The-Mystic-Wanderer/main/assets/Arcane%20Realm%20Panel.png")
     .setFooter({ text: "HIGH COUNCIL  ✦  EVENT STEWARDSHIP" })], components: rows });
 }
 
@@ -104,7 +104,7 @@ async function showBounties(interaction: ButtonInteraction) {
     .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  THE HUNT BOARD" })
     .setTitle("📜 THE WEEKLY HUNT")
     .setDescription("*A call to the survivors: seek the rare, prove your eye and bring your findings to the Realm.*\n\n" + description)
-    .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Bounty%20board%20panel.png")
+    .setImage("https://raw.githubusercontent.com/emilio1229/The-Mystic-Wanderer/main/assets/Bounty%20board%20panel.png")
     .setFooter({ text: "HIGH COUNCIL  ✦  WEEKLY HUNT" })], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder().setCustomId("woa:council:bounties:start").setLabel("✨ Inscribe Hunt").setStyle(ButtonStyle.Primary),
