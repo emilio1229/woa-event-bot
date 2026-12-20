@@ -646,7 +646,7 @@ export async function buildRealmPanel(guildId?: string, userId?: string) {
     .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  THE REALM PORTAL" })
     .setTitle("🌌 THE WIZARDS OF ARK")
     .setDescription("*Beyond the veil lies a realm of fellowship, discovery and arcane wonder.*\n\nWelcome to the **Realm Portal** — your gateway to the community's gatherings, challenges, knowledge and the Arcane Realm. Choose a chamber below and begin your journey.")
-    .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Arcane%20Realm%20Panel.png")
+    .setImage("https://raw.githubusercontent.com/emilio1229/The-Mystic-Wanderer/main/assets/Arcane%20Realm%20Panel.png")
     .addFields(
       ...(progressSummary ? [{ name: "✦ YOUR WOA COMMUNITY PROGRESS", value: progressSummary, inline: false }] : []),
       { name: "✧ THE ARCANE REALM", value: "Create your Wizard, master spells, gather relics and test your strength in the Trials.", inline: false },
