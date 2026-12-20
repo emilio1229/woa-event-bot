@@ -244,6 +244,71 @@ export async function getCommunityXpBreakdown(guildId: string, userId: string) {
   return rows.map(row => ({ source: row.source, xp: row._sum.amount ?? 0, awards: row._count._all }));
 }
 
+export function getUnlockedCommunityTitles(totalXp: number) {
+  const progress = getLevelProgress(totalXp);
+  const tierTitles = COMMUNITY_TIERS.filter(tier => progress.level >= tier.min).map(tier => tier.name);
+  const achievementTitles = [
+    ...(totalXp >= 1000 ? ["Finding Your Feet"] : []),
+    ...(totalXp >= 5000 ? ["A Familiar Face"] : []),
+    ...(totalXp >= 25000 ? ["Dedicated"] : []),
+    ...(totalXp >= 75000 ? ["Veteran of WoA"] : []),
+    ...(progress.level >= 75 ? ["Beyond the Veil"] : [])
+  ];
+  return [...new Set([...tierTitles, ...achievementTitles])];
+}
+
+export async function setCommunityDisplayTitle(guildId: string, userId: string, title: string) {
+  const profile = await ensureCommunityProfile(guildId, userId);
+  if (!getUnlockedCommunityTitles(profile.totalXp).includes(title)) return false;
+  await prisma.woACommunityProfile.update({
+    where: { guildId_userId: { guildId, userId } },
+    data: { selectedTitle: title }
+  });
+  return true;
+}
+
+export async function archivePreviousMonthCommunityChampion() {
+  const monthStart = currentPeriodStart("month");
+  const previousStart = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() - 1, 1));
+  const monthKey = previousStart.toISOString().slice(0, 7);
+  const guilds = await prisma.woACommunityProfile.findMany({ distinct: ["guildId"], select: { guildId: true } });
+  for (const { guildId } of guilds) {
+    const existing = await prisma.woACommunityMonthlyChampion.findUnique({
+      where: { guildId_monthKey: { guildId, monthKey } }
+    });
+    if (existing) continue;
+    const winner = await prisma.woACommunityXpTransaction.groupBy({
+      by: ["userId"],
+      where: { guildId, createdAt: { gte: previousStart, lt: monthStart } },
+      _sum: { amount: true },
+      orderBy: { _sum: { amount: "desc" } },
+      take: 1
+    });
+    const top = winner[0];
+    if (!top) continue;
+    const names = await getNames(guildId, [top.userId]);
+    await prisma.woACommunityMonthlyChampion.create({
+      data: {
+        guildId,
+        monthKey,
+        userId: top.userId,
+        displayName: names.get(top.userId) ?? "WoA Member",
+        xp: top._sum.amount ?? 0
+      }
+    }).catch(error => {
+      if (!(typeof error === "object" && error !== null && "code" in error && error.code === "P2002")) throw error;
+    });
+  }
+}
+
+export async function getCommunityMonthlyChampions(guildId: string) {
+  return prisma.woACommunityMonthlyChampion.findMany({
+    where: { guildId },
+    orderBy: { monthKey: "desc" },
+    take: 12
+  });
+}
+
 export async function getCommunityHallOfLegends(guildId: string) {
   const profiles = await prisma.woACommunityProfile.findMany({
     where: { guildId, totalXp: { gte: xpRequiredForLevel(100) } },
