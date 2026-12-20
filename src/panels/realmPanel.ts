@@ -271,7 +271,7 @@ async function markEventGoing(interaction: ButtonInteraction, eventId: string) {
 }
 
 
-type RuneBoundDraft = { tier: number | null; tek: boolean | null; baseStats?: number[]; mutationStats?: number[]; otherFees?: number; creatureName?: string; baseCreatureName?: string; creatureVariant?: string | null };
+type RuneBoundDraft = { tier: number | null; tek: boolean | null; baseStats?: number[]; mutationStats?: number[]; otherFees?: number; editorStage?: RuneBoundEditorStage; editorPage?: number; creatureName?: string; baseCreatureName?: string; creatureVariant?: string | null };
 const runeBoundDrafts = new Map<string, RuneBoundDraft>();
 function runeBoundKey(guildId: string, userId: string) { return guildId + ":" + userId; }
 function runeBoundDraft(guildId: string, userId: string) {
