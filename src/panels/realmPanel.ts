@@ -344,6 +344,16 @@ async function showRuneBoundHome(interaction: ButtonInteraction) {
 type RuneBoundShopDraft = { itemId: string; qualityPercent?: 25 | 50 | 75 | 100; cursed: boolean; saddleType?: "standard" | "tek" };
 const runeBoundShopDrafts = new Map<string, RuneBoundShopDraft>();
 function runeBoundShopDraftKey(guildId: string, userId: string) { return guildId + ":" + userId; }
+function runeBoundShopNoticeView(title: string, description: string) {
+  return {
+    embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle(title).setDescription(description)
+      .setFooter({ text: "The Wizards of Ark • RuneBound Merchant" })],
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🏪 Shop Calculator", REALM_PREFIX + ":runebound:shop"),
+      button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary)
+    )]
+  };
+}
 function runeBoundShopCategoryView() {
   const rows: ActionRowBuilder<ButtonBuilder>[] = [];
   for (let i = 0; i < RUNEBOUND_SHOP_CATEGORIES.length; i += 4) {
@@ -544,23 +554,23 @@ export async function buildRealmPanel(guildId?: string) {
 export async function handleRealmPanel(interaction: Interaction): Promise<boolean> {
 
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:shop:submit") {
-    if (!interaction.guildId) { await interaction.reply({ content: "❌ Use the shop calculator inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!interaction.guildId) { await interaction.update(runeBoundShopNoticeView("❌ SHOP CALCULATOR", "Use the shop calculator inside the WoA server.")); return true; }
     const key = runeBoundShopDraftKey(interaction.guildId, interaction.user.id);
     const draft = runeBoundShopDrafts.get(key);
     const item = draft ? findRuneBoundShopItem(draft.itemId) : undefined;
-    if (!draft || !item) { await interaction.reply({ content: "❌ Your shop calculation expired. Start again from RuneBound Merchant.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!draft || !item) { await interaction.update(runeBoundShopNoticeView("❌ CALCULATION EXPIRED", "Your shop calculation expired. Start again from RuneBound Merchant.")); return true; }
     const quantity = runeBoundReadNumber(interaction, "quantity");
     const materialCost = runeBoundReadNumber(interaction, "materials");
     const armourValue = item.category === "saddles" ? runeBoundReadDecimal(interaction, "armour") : undefined;
     const durabilityValue = item.category === "saddles" ? runeBoundReadNumber(interaction, "durability") : undefined;
-    if (quantity === null || materialCost === null || quantity < 1 || (item.category === "saddles" && (armourValue === null || durabilityValue === null))) { await interaction.reply({ content: "❌ Enter a whole quantity of at least 1 and a non-negative material cost.", flags: MessageFlags.Ephemeral }); return true; }
+    if (quantity === null || materialCost === null || quantity < 1 || (item.category === "saddles" && (armourValue === null || durabilityValue === null))) { await interaction.update(runeBoundShopNoticeView("❌ CHECK YOUR ENTRIES", "Enter a whole quantity of at least 1 and a non-negative material cost.")); return true; }
     try {
       const result = calculateRuneBoundShopPrice({ item, quantity, qualityPercent: draft.qualityPercent, cursed: draft.cursed, materialCost, saddleType: draft.saddleType, armourValue: armourValue ?? undefined, durabilityValue: durabilityValue ?? undefined });
       runeBoundShopDrafts.delete(key);
-      await interaction.reply({ embeds: [runeBoundShopResultEmbed(result)], flags: MessageFlags.Ephemeral,
+      await interaction.update({ embeds: [runeBoundShopResultEmbed(result)],
         components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏪 Price Another Item", REALM_PREFIX + ":runebound:shop"), button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))] });
     } catch (error) {
-      await interaction.reply({ content: "❌ " + (error instanceof Error ? error.message : "Unable to calculate this item."), flags: MessageFlags.Ephemeral });
+      await interaction.update(runeBoundShopNoticeView("❌ UNABLE TO VALUE ITEM", error instanceof Error ? error.message : "Unable to calculate this item."));
     }
     return true;
   }
@@ -647,7 +657,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   if (section.startsWith("runebound:shop:item:")) {
     const itemId = section.slice("runebound:shop:item:".length);
     const item = findRuneBoundShopItem(itemId);
-    if (!item) { await interaction.reply({ content: "❌ That shop item is not in the approved pricing list.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!item) { await interaction.update(runeBoundShopNoticeView("❌ ITEM NOT FOUND", "That shop item is not in the approved pricing list.")); return true; }
     const key = runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id);
     runeBoundShopDrafts.set(key, { itemId, cursed: false, ...(item.quality ? {} : { qualityPercent: 100 as const }) });
     if (!item.quality && !item.cursed) await interaction.showModal(runeBoundShopQuantityModal());
@@ -656,23 +666,23 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   }
   if (section.startsWith("runebound:shop:saddle:")) {
     const type = section.slice("runebound:shop:saddle:".length);
-    if (type !== "standard" && type !== "tek") { await interaction.reply({ content: "❌ Invalid saddle type.", flags: MessageFlags.Ephemeral }); return true; }
+    if (type !== "standard" && type !== "tek") { await interaction.update(runeBoundShopNoticeView("❌ INVALID SADDLE TYPE", "Choose Standard or Tek Saddle.")); return true; }
     const draft = runeBoundShopDrafts.get(runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id));
-    if (!draft || findRuneBoundShopItem(draft.itemId)?.category !== "saddles") { await interaction.reply({ content: "❌ Your saddle selection expired.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!draft || findRuneBoundShopItem(draft.itemId)?.category !== "saddles") { await interaction.update(runeBoundShopNoticeView("❌ SELECTION EXPIRED", "Your saddle selection expired. Return to the shop calculator and start again.")); return true; }
     draft.saddleType = type;
     await interaction.update(runeBoundShopOptionsView(interaction.guild!.id, interaction.user.id)); return true;
   }
   if (section.startsWith("runebound:shop:quality:")) {
     const value = Number(section.slice("runebound:shop:quality:".length));
-    if (![25, 50, 75, 100].includes(value)) { await interaction.reply({ content: "❌ Invalid quality band.", flags: MessageFlags.Ephemeral }); return true; }
+    if (![25, 50, 75, 100].includes(value)) { await interaction.update(runeBoundShopNoticeView("❌ INVALID QUALITY", "Choose one of the listed quality price bands.")); return true; }
     const draft = runeBoundShopDrafts.get(runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id));
-    if (!draft) { await interaction.reply({ content: "❌ Your shop selection expired.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!draft) { await interaction.update(runeBoundShopNoticeView("❌ SELECTION EXPIRED", "Your shop selection expired. Return to the shop calculator and start again.")); return true; }
     draft.qualityPercent = value as 25 | 50 | 75 | 100;
     await interaction.update(runeBoundShopOptionsView(interaction.guild!.id, interaction.user.id)); return true;
   }
   if (section === "runebound:shop:cursed" || section === "runebound:shop:plain") {
     const draft = runeBoundShopDrafts.get(runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id));
-    if (!draft) { await interaction.reply({ content: "❌ Your shop selection expired.", flags: MessageFlags.Ephemeral }); return true; }
+    if (!draft) { await interaction.update(runeBoundShopNoticeView("❌ SELECTION EXPIRED", "Your shop selection expired. Return to the shop calculator and start again.")); return true; }
     draft.cursed = section.endsWith(":cursed");
     await interaction.update(runeBoundShopOptionsView(interaction.guild!.id, interaction.user.id)); return true;
   }
@@ -680,7 +690,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     const draft = runeBoundShopDrafts.get(runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id));
     const item = draft ? findRuneBoundShopItem(draft.itemId) : undefined;
     if (!draft || !item || (item.category === "saddles" && !draft.saddleType) || (item.quality && item.category !== "saddles" && !draft.qualityPercent)) {
-      await interaction.reply({ content: "❌ Choose a valid item and quality band first.", flags: MessageFlags.Ephemeral }); return true;
+      await interaction.update(runeBoundShopNoticeView("❌ SELECTION REQUIRED", "Choose a valid item and quality band first.")); return true;
     }
     await interaction.showModal(runeBoundShopQuantityModal(item.category === "saddles")); return true;
   }
