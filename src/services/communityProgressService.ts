@@ -129,6 +129,36 @@ async function getNames(guildId: string, userIds: string[]) {
   return new Map(members.map(member => [member.discordUserId, member.displayName || member.username]));
 }
 
+export async function recordCommunityReaction(input: { guildId: string; userId: string; reactorId: string }) {
+  if (input.userId === input.reactorId) return false;
+  const dayKey = new Date().toISOString().slice(0, 10);
+  const sourceKey = "reaction:" + input.guildId + ":" + input.userId + ":" + input.reactorId + ":" + dayKey;
+  try {
+    await prisma.$transaction(async tx => {
+      await tx.woACommunityXpTransaction.create({
+        data: {
+          id: sourceKey,
+          sourceKey,
+          guildId: input.guildId,
+          userId: input.userId,
+          amount: 1,
+          source: "reaction",
+          details: "Reaction from a community member"
+        }
+      });
+      await tx.woACommunityProfile.upsert({
+        where: { guildId_userId: { guildId: input.guildId, userId: input.userId } },
+        create: { guildId: input.guildId, userId: input.userId, totalXp: 1 },
+        update: { totalXp: { increment: 1 } }
+      });
+    });
+    return true;
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return false;
+    throw error;
+  }
+}
+
 export async function getCommunityProfile(guildId: string, userId: string) {
   const profile = await ensureCommunityProfile(guildId, userId);
   const monthStart = currentPeriodStart("month");
