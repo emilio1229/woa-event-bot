@@ -554,6 +554,12 @@ export async function buildRealmPanel(guildId?: string) {
 export async function handleRealmPanel(interaction: Interaction): Promise<boolean> {
 
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:shop:submit") {
+    // Shop modals are launched from the calculator message. Narrow to the message-backed
+    // modal subtype before updating that same message (base ModalSubmitInteraction has no update()).
+    if (!interaction.isFromMessage()) {
+      await interaction.reply({ content: "❌ This shop form is no longer attached to the calculator. Please start again.", flags: MessageFlags.Ephemeral });
+      return true;
+    }
     if (!interaction.guildId) { await interaction.update(runeBoundShopNoticeView("❌ SHOP CALCULATOR", "Use the shop calculator inside the WoA server.")); return true; }
     const key = runeBoundShopDraftKey(interaction.guildId, interaction.user.id);
     const draft = runeBoundShopDrafts.get(key);
