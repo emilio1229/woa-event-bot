@@ -120,7 +120,7 @@ export function calculateRuneBoundShopPrice(input: {
       throw new Error("Saddle armour and durability must be valid non-negative numbers.");
     }
     const armourCap = input.saddleType === "tek" ? 223.2 : 124;
-    const durabilityCap = input.saddleType === "tek" ? 2086 : 1738;
+    const durabilityCap = 1400;
     if (input.armourValue > armourCap) throw new Error("This saddle exceeds the approved " + (input.saddleType === "tek" ? "Tek" : "standard") + " armour cap of " + armourCap + ". Above-cap equipment cannot be sold.");
     if (input.durabilityValue > durabilityCap) throw new Error("This saddle exceeds the approved " + (input.saddleType === "tek" ? "Tek" : "standard") + " durability cap of " + durabilityCap + ". Above-cap equipment cannot be sold.");
     qualityRatio = input.armourValue / armourCap * 100;
