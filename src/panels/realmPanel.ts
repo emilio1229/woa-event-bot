@@ -647,7 +647,7 @@ function realmCodexSection(section: string) {
   const data: Record<string,{title:string;description:string}> = {
     arcane: {
       title: "🔮 HOW TO • ARCANE REALM",
-      description: "**Your first steps**\n1. Open **Arcane Realm** from the Realm Portal.\n2. Create your Wizard and choose your path when prompted.\n3. Open **Wizard** whenever you want to check your class, level, XP, Sigils, equipment or special move.\n\n**Prepare your Wizard**\n• Visit the **Armory** to equip armor, a focus, spells, relics and cosmetics.\n• Visit the **Grand Sigil Exchange** to browse items you can purchase with Sigils.\n\n**Take part**\n• Enter **Trials** to battle Arcane creatures or challenge another player who has created a Wizard.\n• Visit **Rankings** to see the highest-level Wizards.\n\n**Important:** Arcane Realm progression is separate from your normal ARK and WoA community progression."
+      description: "**Your first steps**\n1. Open **Arcane Realm** from the Realm Portal.\n2. Create your Wizard and follow the setup prompts.\n3. Open **Wizard** whenever you want to check your class, level, XP, Sigils, equipment or special move.\n\n**Prepare your Wizard**\n• Visit the **Armory** to equip armor, a focus, spells, relics and cosmetics.\n• Visit the **Grand Sigil Exchange** to browse items you can purchase with Sigils.\n\n**Take part**\n• Enter **Trials** to battle Arcane creatures or challenge another player who has created a Wizard.\n• Visit **Rankings** to see the highest-level Wizards.\n\n**Important:** Arcane Realm progression is separate from your normal ARK and WoA community progression."
     },
     raffles: {
       title: "🎟️ HOW TO • ENTER A RAFFLE",
