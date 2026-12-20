@@ -156,7 +156,7 @@ export async function handleCouncilPanel(interaction: Interaction) {
     else {
       const modal = new ModalBuilder().setCustomId(`${COUNCIL_PREFIX}:runebound:price:${requestId}`).setTitle("Approve RuneBound Price");
       modal.addComponents(
-        new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("price").setLabel("Final minimum sale price (points)").setPlaceholder(String(request.baseSubtotal)).setValue(String(request.baseSubtotal)).setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(12)),
+        new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("price").setLabel("Final price incl. mutation surcharge").setPlaceholder("Known subtotal: " + request.baseSubtotal).setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(10)),
         new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("note").setLabel("Council note (optional)").setPlaceholder("Optional explanation").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(500))
       );
       await interaction.showModal(modal);
@@ -625,7 +625,7 @@ async function handleCouncilModal(interaction: ModalSubmitInteraction) {
     const rawPrice = interaction.fields.getTextInputValue("price").trim();
     const note = interaction.fields.getTextInputValue("note").trim() || null;
     const price = /^\d+$/.test(rawPrice) ? Number(rawPrice) : NaN;
-    if (!Number.isSafeInteger(price) || price <= 0) {
+    if (!Number.isSafeInteger(price) || price <= 0 || price > 2147483647) {
       await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setTitle("🧮 RuneBound Approval").setDescription("❌ Enter a positive whole-number final minimum price. No approval was saved.")], components: [backButtonRow()] });
       return;
     }
@@ -634,6 +634,7 @@ async function handleCouncilModal(interaction: ModalSubmitInteraction) {
       await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setTitle("🧮 RuneBound Approval").setDescription("❌ That request is no longer pending or cannot be approved by its submitter.")], components: [backButtonRow()] });
       return;
     }
+    if (price < request.baseSubtotal) { await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setTitle("🧮 RuneBound Approval").setDescription("❌ The approved final price cannot be below the known subtotal of " + request.baseSubtotal.toLocaleString("en-GB") + " points. Include the mutation surcharge and try again.")], components: [backButtonRow()] }); return; }
     const approved = await approveRuneBoundMutation(requestId, guild.id, interaction.user.id, price, note);
     if (!approved) {
       await updateCouncilPanel(interaction, { embeds: [new EmbedBuilder().setTitle("🧮 RuneBound Approval").setDescription("❌ Another Council member already reviewed this request.")], components: [backButtonRow()] });
@@ -1110,7 +1111,7 @@ async function showCommunityReview(interaction: ButtonInteraction) {
 }
 
 async function showRuneBoundApprovalReview(interaction: ButtonInteraction, notice?: string) {
-  const pending = await listPendingRuneBoundApprovals(interaction.guildId ?? "", 6);
+  const pending = await listPendingRuneBoundApprovals(interaction.guildId ?? "", 4);
   const embed = new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 RUNEBOUND • MUTATION PRICE APPROVALS").setDescription([notice, pending.length ? "Review each 102+ mutation request. The known subtotal includes tier, variant, base-stat and other fees. Enter the final minimum sale price after deciding the mutation surcharge." : "No RuneBound mutation pricing requests are waiting for Council review."].filter(Boolean).join("\n\n"));
   const rows: ActionRowBuilder<ButtonBuilder>[] = [];
   for (const item of pending) {
