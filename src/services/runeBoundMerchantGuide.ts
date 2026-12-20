@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, StringSelectMenuBuilder } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from "discord.js";
 
 const PREFIX = "woa:realm:runebound:guide";
 type Section = { id: string; category: string; title: string; version: string; body: string };
@@ -148,41 +148,59 @@ const categories = [
 { name:"Merchant Rules", emoji:"📜", ids:["minimum","protected"] }
 ];
 const button = (label:string,id:string,style=ButtonStyle.Secondary) => new ButtonBuilder().setLabel(label).setCustomId(id).setStyle(style);
-function sectionMenu(items=sections, selected?:string) {
-  const menu = new StringSelectMenuBuilder().setCustomId(PREFIX+":select").setPlaceholder("Choose a pricing or rules page").setMinValues(1).setMaxValues(1)
-    .addOptions(...items.map(s=>({label:s.title,description:s.category+" • "+s.version,value:s.id,default:selected===s.id})));
-  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu);
-}
 export function runeBoundGuideHome() {
   const embed = new EmbedBuilder().setColor(0x7B2CBF).setAuthor({name:"✦ WIZARDS OF ARK  /  RUNEBOUND MERCHANT COUNCIL"})
     .setTitle("📖 RUNEBOUND MERCHANT • PRICING & RULES")
-    .setDescription("Browse the approved minimum prices and merchant requirements. Choose a category or open an individual page below. All prices are in in-game points.")
+    .setDescription("Browse the approved minimum prices and merchant requirements. Choose a category below. All prices are in in-game points.")
     .addFields(...categories.map(c=>({name:c.emoji+" "+c.name,value:c.ids.map(id=>sections.find(s=>s.id===id)!.title).join(" • "),inline:false})))
     .setFooter({text:"Wizards of Ark • Runebound Merchant Council"});
   return {embeds:[embed],components:[
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🐉 Creatures",PREFIX+":category:Creature Trading"),button("⚒️ Equipment",PREFIX+":category:Crafted Equipment"),button("🧪 Items",PREFIX+":category:Items & Supplies"),button("📜 Rules",PREFIX+":category:Merchant Rules")),
-    sectionMenu(),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🐉 Creatures",PREFIX+":category:Creature Trading"),
+      button("⚒️ Equipment",PREFIX+":category:Crafted Equipment"),
+      button("🧪 Items",PREFIX+":category:Items & Supplies"),
+      button("📜 Rules",PREFIX+":category:Merchant Rules")
+    ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ RuneBound Merchant","woa:realm:runebound",ButtonStyle.Primary))
   ]};
 }
 export function runeBoundGuideCategory(name:string) {
   const category=categories.find(c=>c.name===name); if(!category) return runeBoundGuideHome();
   const items=category.ids.map(id=>sections.find(s=>s.id===id)!);
-  const embed=new EmbedBuilder().setColor(0x7B2CBF).setTitle(category.emoji+" "+category.name.toUpperCase())
-    .setDescription("Choose a page to view its complete approved pricing and requirements.\n\n"+items.map((s,i)=>"**"+(i+1)+". "+s.title+"** • "+s.version).join("\n"))
+  const embed=new EmbedBuilder().setColor(0x7B2CBF).setAuthor({name:"✦ RUNEBOUND MERCHANT • "+category.name.toUpperCase()})
+    .setTitle(category.emoji+" "+category.name.toUpperCase())
+    .setDescription("Choose a page below to view its complete approved pricing and requirements.\n\n"+items.map((s,i)=>"**"+(i+1)+". "+s.title+"** • "+s.version).join("\n"))
     .setFooter({text:"Wizards of Ark • Runebound Merchant Council"});
-  return {embeds:[embed],components:[
-    sectionMenu(items),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ All Categories",PREFIX),button("◀ RuneBound Merchant","woa:realm:runebound",ButtonStyle.Primary))
-  ]};
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+  for(let i=0;i<items.length;i+=2) {
+    rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+      ...items.slice(i,i+2).map(s=>button(s.title,PREFIX+":section:"+s.id))
+    ));
+  }
+  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+    button("◀ All Categories",PREFIX),
+    button("◀ RuneBound Merchant","woa:realm:runebound",ButtonStyle.Primary)
+  ));
+  return {embeds:[embed],components:rows};
 }
 export function runeBoundGuideSection(id:string) {
   const s=sections.find(item=>item.id===id); if(!s) return runeBoundGuideHome();
+  const category=categories.find(c=>c.name===s.category)!;
+  const index=category.ids.indexOf(s.id);
+  const previous=index>0?sections.find(item=>item.id===category.ids[index-1])!:undefined;
+  const next=index<category.ids.length-1?sections.find(item=>item.id===category.ids[index+1])!:undefined;
   const embed=new EmbedBuilder().setColor(0x7B2CBF).setAuthor({name:"✦ WIZARDS OF ARK  /  RUNEBOUND MERCHANT COUNCIL"})
     .setTitle(s.title.toUpperCase()).setDescription(s.body)
     .setFooter({text:"Official Council Pricing • "+s.version+" • All prices in in-game points"});
-  return {embeds:[embed],components:[
-    sectionMenu(sections,s.id),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ "+s.category,PREFIX+":category:"+s.category),button("⌂ Guide Home",PREFIX),button("RuneBound Merchant","woa:realm:runebound",ButtonStyle.Primary))
-  ]};
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+  if(previous||next) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+    ...(previous?[button("◀ "+previous.title,PREFIX+":section:"+previous.id)]:[]),
+    ...(next?[button(next.title+" ▶",PREFIX+":section:"+next.id)]:[])
+  ));
+  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+    button("◀ "+s.category,PREFIX+":category:"+s.category),
+    button("⌂ Guide Home",PREFIX),
+    button("RuneBound Merchant","woa:realm:runebound",ButtonStyle.Primary)
+  ));
+  return {embeds:[embed],components:rows};
 }
