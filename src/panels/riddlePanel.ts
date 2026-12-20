@@ -169,7 +169,7 @@ export function buildRiddlePanel() {
     .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  THE ARCANE SCRIBE" })
     .setTitle("🗝️ THE RIDDLE CHAMBER")
     .setDescription("*Every secret leaves a trace. Every answer must be earned.*\n\nThe Arcane Scribe preserves the Realm's riddles. Inscribe an original challenge or summon the Scribe to weave a draft for Council review. The first Wizard to solve a live riddle claims its Sigil reward.")
-    .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Riddles.png")
+    .setImage("https://raw.githubusercontent.com/emilio1229/The-Mystic-Wanderer/main/assets/Riddles.png")
     .addFields(
       { name: "✧ INSCRIBE", value: "Create and publish a riddle with its answer, hint path and reward.", inline: true },
       { name: "✧ SUMMON THE SCRIBE", value: "Generate a draft with AI, then review it privately before publishing.", inline: true },
