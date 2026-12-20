@@ -324,7 +324,7 @@ function runeBoundReadNumber(interaction: ModalSubmitInteraction, id: string): n
 }
 function runeBoundReadDecimal(interaction: ModalSubmitInteraction, id: string): number | null {
   const raw = interaction.fields.getTextInputValue(id).trim();
-  if (!raw || !/^\\d+(?:\\.\\d+)?$/.test(raw)) return null;
+  if (!raw || !/^[0-9]+(?:[.][0-9]+)?$/.test(raw)) return null;
   const value = Number(raw);
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
