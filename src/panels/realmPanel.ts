@@ -335,7 +335,7 @@ async function showRuneBoundHome(interaction: ButtonInteraction) {
     ]
   });
 }
-type RuneBoundShopDraft = { itemId: string; qualityPercent?: 25 | 50 | 75 | 100; cursed: boolean };
+type RuneBoundShopDraft = { itemId: string; qualityPercent?: 25 | 50 | 75 | 100; cursed: boolean; saddleType?: "standard" | "tek" };
 const runeBoundShopDrafts = new Map<string, RuneBoundShopDraft>();
 function runeBoundShopDraftKey(guildId: string, userId: string) { return guildId + ":" + userId; }
 function runeBoundShopCategoryView() {
@@ -368,7 +368,11 @@ function runeBoundShopOptionsView(guildId: string, userId: string) {
   const item = draft ? findRuneBoundShopItem(draft.itemId) : undefined;
   if (!draft || !item) return runeBoundShopCategoryView();
   const rows: ActionRowBuilder<ButtonBuilder>[] = [];
-  if (item.quality) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(...([25, 50, 75, 100] as const).map(value =>
+  if (item.category === "saddles") rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+    button((draft.saddleType === "standard" ? "✓ " : "") + "Standard Saddle", REALM_PREFIX + ":runebound:shop:saddle:standard", draft.saddleType === "standard" ? ButtonStyle.Success : ButtonStyle.Secondary),
+    button((draft.saddleType === "tek" ? "✓ " : "") + "Tek Saddle", REALM_PREFIX + ":runebound:shop:saddle:tek", draft.saddleType === "tek" ? ButtonStyle.Success : ButtonStyle.Secondary)
+  ));
+  else if (item.quality) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(...([25, 50, 75, 100] as const).map(value =>
     button((draft.qualityPercent === value ? "✓ " : "") + value + "% price", REALM_PREFIX + ":runebound:shop:quality:" + value, draft.qualityPercent === value ? ButtonStyle.Success : ButtonStyle.Secondary)
   )));
   if (item.cursed) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -376,18 +380,24 @@ function runeBoundShopOptionsView(guildId: string, userId: string) {
     button("No Cursed Surcharge", REALM_PREFIX + ":runebound:shop:plain", !draft.cursed ? ButtonStyle.Success : ButtonStyle.Secondary)
   ));
   const proceed = button("Enter Quantity & Calculate", REALM_PREFIX + ":runebound:shop:quantity");
-  if (item.quality && !draft.qualityPercent) proceed.setDisabled(true);
+  if (item.category === "saddles" && !draft.saddleType) proceed.setDisabled(true);
+  else if (item.quality && item.category !== "saddles" && !draft.qualityPercent) proceed.setDisabled(true);
   rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(proceed, button("◀ Items", REALM_PREFIX + ":runebound:shop:category:" + item.category, ButtonStyle.Secondary)));
   return { embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 SHOP ITEM • " + item.name.toUpperCase())
     .setDescription("**Listed minimum:** " + item.price.toLocaleString("en-GB") + " points each" + (item.detail ? "\n" + item.detail : "") +
-      (item.quality ? "\n\nChoose the minimum-price band that matches the item's damage or armour value against its approved stat cap. Above-cap equipment is prohibited." : "") +
+      (item.category === "saddles" ? "\n\nSelect Standard or Tek. Enter the saddle armour rating and durability; the calculator applies the approved caps and determines the price band automatically. Above-cap saddles are rejected." :
+       item.quality ? "\n\nChoose the manual quality price band. Numeric stat caps for this equipment category are not included in the current approved pricing schedule, so automatic calculation is not yet possible." : "") +
       (item.cursed ? "\n\nChoose whether the item is a Cursed variant." : ""))], components: rows };
 }
-function runeBoundShopQuantityModal() {
+function runeBoundShopQuantityModal(saddle = false) {
   const modal = new ModalBuilder().setCustomId(REALM_PREFIX + ":runebound:shop:submit").setTitle("RuneBound • Shop Quantity");
+  if (saddle) modal.addComponents(
+    new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("armour").setLabel("Saddle armour rating").setPlaceholder("e.g. 100").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(8)),
+    new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("durability").setLabel("Saddle durability").setPlaceholder("e.g. 1500").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(8))
+  );
   modal.addComponents(
     new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("quantity").setLabel("Quantity").setPlaceholder("1").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(5)),
-    new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("materials").setLabel("Additional material cost (points)").setPlaceholder("0").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(12))
+    new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("materials").setLabel("Total extra material cost (points)").setPlaceholder("0").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(12))
   );
   return modal;
 }
@@ -395,6 +405,7 @@ function runeBoundShopResultEmbed(result: ReturnType<typeof calculateRuneBoundSh
   const embed = new EmbedBuilder().setColor(0x4C9A78).setTitle("🧾 RUNEBOUND MERCHANT • SHOP VALUATION")
     .setDescription("**Item:** " + result.item.name + "\n**Quantity:** " + result.quantity.toLocaleString("en-GB") +
       (result.item.quality ? "\n**Quality price band:** " + result.qualityPercent + "%" : "") +
+      (result.qualityRatio !== undefined ? "\n**Saddle armour:** " + result.armourValue + " / " + (result.saddleType === "tek" ? "223.2" : "124") + " (" + result.qualityRatio.toFixed(1) + "%)\n**Durability:** " + result.durabilityValue + " / " + (result.saddleType === "tek" ? "2,086" : "1,738") : "") +
       (result.cursedUnit ? "\n**Variant:** Cursed" : ""));
   embed.addFields(
     { name: "Approved base minimum", value: result.unitBase.toLocaleString("en-GB") + " points each", inline: true },
@@ -534,9 +545,11 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     if (!draft || !item) { await interaction.reply({ content: "❌ Your shop calculation expired. Start again from RuneBound Merchant.", flags: MessageFlags.Ephemeral }); return true; }
     const quantity = runeBoundReadNumber(interaction, "quantity");
     const materialCost = runeBoundReadNumber(interaction, "materials");
-    if (quantity === null || materialCost === null || quantity < 1) { await interaction.reply({ content: "❌ Enter a whole quantity of at least 1 and a non-negative material cost.", flags: MessageFlags.Ephemeral }); return true; }
+    const armourValue = item.category === "saddles" ? runeBoundReadNumber(interaction, "armour") : undefined;
+    const durabilityValue = item.category === "saddles" ? runeBoundReadNumber(interaction, "durability") : undefined;
+    if (quantity === null || materialCost === null || quantity < 1 || (item.category === "saddles" && (armourValue === null || durabilityValue === null))) { await interaction.reply({ content: "❌ Enter a whole quantity of at least 1 and a non-negative material cost.", flags: MessageFlags.Ephemeral }); return true; }
     try {
-      const result = calculateRuneBoundShopPrice({ item, quantity, qualityPercent: draft.qualityPercent, cursed: draft.cursed, materialCost });
+      const result = calculateRuneBoundShopPrice({ item, quantity, qualityPercent: draft.qualityPercent, cursed: draft.cursed, materialCost, saddleType: draft.saddleType, armourValue: armourValue ?? undefined, durabilityValue: durabilityValue ?? undefined });
       runeBoundShopDrafts.delete(key);
       await interaction.reply({ embeds: [runeBoundShopResultEmbed(result)], flags: MessageFlags.Ephemeral,
         components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏪 Price Another Item", REALM_PREFIX + ":runebound:shop"), button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))] });
@@ -635,6 +648,14 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     else await interaction.update(runeBoundShopOptionsView(interaction.guild!.id, interaction.user.id));
     return true;
   }
+  if (section.startsWith("runebound:shop:saddle:")) {
+    const type = section.slice("runebound:shop:saddle:".length);
+    if (type !== "standard" && type !== "tek") { await interaction.reply({ content: "❌ Invalid saddle type.", flags: MessageFlags.Ephemeral }); return true; }
+    const draft = runeBoundShopDrafts.get(runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id));
+    if (!draft || findRuneBoundShopItem(draft.itemId)?.category !== "saddles") { await interaction.reply({ content: "❌ Your saddle selection expired.", flags: MessageFlags.Ephemeral }); return true; }
+    draft.saddleType = type;
+    await interaction.update(runeBoundShopOptionsView(interaction.guild!.id, interaction.user.id)); return true;
+  }
   if (section.startsWith("runebound:shop:quality:")) {
     const value = Number(section.slice("runebound:shop:quality:".length));
     if (![25, 50, 75, 100].includes(value)) { await interaction.reply({ content: "❌ Invalid quality band.", flags: MessageFlags.Ephemeral }); return true; }
@@ -652,10 +673,10 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   if (section === "runebound:shop:quantity") {
     const draft = runeBoundShopDrafts.get(runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id));
     const item = draft ? findRuneBoundShopItem(draft.itemId) : undefined;
-    if (!draft || !item || (item.quality && !draft.qualityPercent)) {
+    if (!draft || !item || (item.category === "saddles" && !draft.saddleType) || (item.quality && item.category !== "saddles" && !draft.qualityPercent)) {
       await interaction.reply({ content: "❌ Choose a valid item and quality band first.", flags: MessageFlags.Ephemeral }); return true;
     }
-    await interaction.showModal(runeBoundShopQuantityModal()); return true;
+    await interaction.showModal(runeBoundShopQuantityModal(item.category === "saddles")); return true;
   }
   if (section === "runebound") { await showRuneBoundHome(interaction as ButtonInteraction); return true; }
   else if (section === "runebound:rates") { await interaction.update(runeBoundRatesView()); return true; }
