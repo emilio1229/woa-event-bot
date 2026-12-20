@@ -1,9 +1,18 @@
 import { Events } from "discord.js";
 import type { BotClient } from "../index.js";
-import { recordCommunityMessage, recordCommunityReaction } from "../services/communityProgressService.js";
+import { archivePreviousMonthCommunityChampion, recordCommunityMessage, recordCommunityReaction } from "../services/communityProgressService.js";
 import { logError } from "../utils/logger.js";
 
 export function registerCommunityProgressHandlers(client: BotClient) {
+  client.once(Events.ClientReady, () => {
+    const archive = () => {
+      void archivePreviousMonthCommunityChampion().catch(error => {
+        logError("WoA monthly champion archive failed.", error);
+      });
+    };
+    archive();
+    setInterval(archive, 60 * 60 * 1000);
+  });
   client.on(Events.MessageCreate, message => {
     if (!message.guildId || message.author.bot || message.webhookId) return;
     void recordCommunityMessage({
