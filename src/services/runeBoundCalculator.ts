@@ -7,7 +7,7 @@ export const RUNEBOUND_TIERS = [
 ] as const;
 
 export const RUNEBOUND_STAT_NAMES = [
-  "Health", "Stamina", "Oxygen", "Food", "Weight", "Melee", "Speed", "Other stat"
+  "Health", "Stamina", "Oxygen", "Food", "Weight", "Melee"
 ] as const;
 
 export const RUNEBOUND_BASE_BANDS = [
@@ -58,7 +58,7 @@ export function calculateRuneBoundPrice(input: RuneBoundInput): RuneBoundResult 
   if (!tier) throw new RangeError("Choose a valid creature tier.");
   if (typeof input.tek !== "boolean") throw new TypeError("Choose Standard or Tek.");
   if (!Array.isArray(input.stats) || input.stats.length !== RUNEBOUND_STAT_NAMES.length) {
-    throw new RangeError("Enter all eight base stats.");
+    throw new RangeError("Enter all six base stats.");
   }
   input.stats.forEach((value, index) => validateWholeNumber(value, RUNEBOUND_STAT_NAMES[index]));
   validateWholeNumber(input.mutationPoints, "Mutation points");
