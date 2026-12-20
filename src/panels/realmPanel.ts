@@ -354,8 +354,8 @@ function runeBoundShopItemView(categoryId: RuneBoundShopCategory) {
   if (!category) return runeBoundShopCategoryView();
   const available = runeBoundShopItems(categoryId);
   const rows: ActionRowBuilder<ButtonBuilder>[] = [];
-  for (let i = 0; i < available.length; i += 4) {
-    rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(...available.slice(i, i + 4).map(item =>
+  for (let i = 0; i < available.length; i += 5) {
+    rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(...available.slice(i, i + 5).map(item =>
       button(item.name.slice(0, 80), REALM_PREFIX + ":runebound:shop:item:" + item.id)
     )));
   }
