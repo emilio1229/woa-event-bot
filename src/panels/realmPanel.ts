@@ -621,18 +621,56 @@ async function showUnknown(interaction: ButtonInteraction, section: string) { aw
 
 function button(label: string, customId: string, style: ButtonStyle = ButtonStyle.Primary) { return new ButtonBuilder().setLabel(label).setCustomId(customId).setStyle(style); }
 
-function realmCodexHome() { return { embeds: [new EmbedBuilder().setColor(0x542080).setAuthor({ name: "✦ WIZARDS OF ARK  /  FIELD GUIDE" }).setTitle("📚 THE REALM CODEX").setDescription("*The field guide to the realms, written for those who dare to explore.*\n\nChoose a chamber below and uncover its secrets.").setFooter({ text: "CODEX OF THE REALM  ✦  KNOWLEDGE IS POWER" })], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${REALM_PREFIX}:codex:arcane`), button("🎟️ Raffles", `${REALM_PREFIX}:codex:raffles`), button("📜 Bounties", `${REALM_PREFIX}:codex:bounties`)), new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Events", `${REALM_PREFIX}:codex:events`), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] }; }
+function realmCodexHome() {
+  return {
+    embeds: [new EmbedBuilder()
+      .setColor(0x542080)
+      .setAuthor({ name: "✦ WIZARDS OF ARK  /  MEMBER HOW-TO GUIDE" })
+      .setTitle("📖 THE REALM • HOW-TO GUIDE")
+      .setDescription("*New to the Realm, or looking for a refresher? Start here.*\n\nChoose a guide to learn where to go, what to do, and how each community feature works. Each page walks you through the basics step by step.")
+      .setFooter({ text: "WOA MEMBER GUIDE  ✦  YOUR FIRST STEPS START HERE" })],
+    components: [
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button("🔮 Arcane Realm Guide", `${REALM_PREFIX}:codex:arcane`),
+        button("🎟️ Entering Raffles", `${REALM_PREFIX}:codex:raffles`),
+        button("📜 Completing Bounties", `${REALM_PREFIX}:codex:bounties`)
+      ),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button("🏆 Joining Events", `${REALM_PREFIX}:codex:events`),
+        button("◀ Realm Portal", `${REALM_PREFIX}:home`, ButtonStyle.Secondary)
+      )
+    ]
+  };
+}
 
 function realmCodexSection(section: string) {
   const data: Record<string,{title:string;description:string}> = {
-    arcane: { title: "🔮 CODEX • ARCANE REALM", description: "**What it is:** The Arcane Realm is WoA's turn-based Wizard game.\n\n**🧙 Wizard** — View your Wizard, class, level, XP, Sigils, equipment and special move.\n\n**🛡️ Armory** — Equip your armor, focus, spells, relics and cosmetics.\n\n**🔮 Grand Sigil Exchange** — Spend Sigils on spells, armor, focuses, relics and cosmetics.\n\n**⚔️ Trials** — Enter PvE battles against Arcane creatures or challenge another player who has created a Wizard.\n\n**🏆 Rankings** — See the highest-level Wizards.\n\n**📚 Codex** — Learn the classes, items, enemies, rules and how the Arcane game works.\n\nYour Arcane progression is separate from normal ARK progression." },
-    raffles: { title: "🎟️ CODEX • RAFFLES", description: "**What it is:** Community giveaways opened by the High Council.\n\n**How to use it:** Open the Raffle Chamber from the Realm to see giveaways currently available to you. Open a giveaway to enter it.\n\n**💠 Sigils:** Sigils can be exchanged for raffle entries when the giveaway is active.\n\n**Important:** Each giveaway has its own prize and closing time. The Council announces the winner when the ritual concludes." },
-    bounties: { title: "📜 CODEX • BOUNTIES", description: "**What it is:** The Weekly Hunt — a community challenge posted by the Council.\n\n**How to use it:** Read the current targets and required stat on the Bounty Board. Complete the hunt according to the posted ritual, then follow the turn-in instructions in the bounty announcement.\n\n**Tip:** Read the full bounty post before hunting so you do not miss level, taming, screenshot, cryopod or turn-in requirements." },
-    events: { title: "🏆 CODEX • EVENTS", description: "**What it is:** The Realm's schedule for upcoming WoA gatherings.\n\n**How to use it:** Open Events to see upcoming gatherings, times, descriptions and current Going counts. Use the **Going** button on an event to RSVP.\n\n**Why RSVP:** It lets the community and Council know who plans to attend and helps event organizers prepare." }
+    arcane: {
+      title: "🔮 HOW TO • ARCANE REALM",
+      description: "**Your first steps**\n1. Open **Arcane Realm** from the Realm Portal.\n2. Create your Wizard and choose your path when prompted.\n3. Open **Wizard** whenever you want to check your class, level, XP, Sigils, equipment or special move.\n\n**Prepare your Wizard**\n• Visit the **Armory** to equip armor, a focus, spells, relics and cosmetics.\n• Visit the **Grand Sigil Exchange** to browse items you can purchase with Sigils.\n\n**Take part**\n• Enter **Trials** to battle Arcane creatures or challenge another player who has created a Wizard.\n• Visit **Rankings** to see the highest-level Wizards.\n\n**Important:** Arcane Realm progression is separate from your normal ARK and WoA community progression."
+    },
+    raffles: {
+      title: "🎟️ HOW TO • ENTER A RAFFLE",
+      description: "**How to enter**\n1. Open the **Ritual Chamber** from the Realm Portal.\n2. Browse the active raffles and open the one you are interested in.\n3. Read the prize, closing time and entry details before entering.\n4. Use the entry option shown for that raffle and confirm your entry.\n\n**Using Sigils**\nSome raffles allow Sigils to be exchanged for additional entries. This option only appears when enabled for that raffle.\n\n**After entering**\nKeep an eye on the raffle announcement. The High Council announces the winner when the raffle closes. Each raffle may have its own entry rules, so always read its details."
+    },
+    bounties: {
+      title: "📜 HOW TO • COMPLETE A BOUNTY",
+      description: "**Before you hunt**\n1. Open the **Hunt Board** from the Realm Portal.\n2. Read the active bounty from beginning to end.\n3. Check the required creature, target stat, level range and any special conditions.\n\n**Complete the challenge**\n4. Hunt for a creature that meets every listed requirement.\n5. Gather the proof requested in the bounty instructions. This may include screenshots or specific taming and cryopod details.\n6. Follow the exact turn-in method stated in the bounty announcement.\n\n**Important:** Requirements can change between hunts. The active bounty announcement is the final word—do not rely on an older bounty or skip the proof and turn-in instructions."
+    },
+    events: {
+      title: "🏆 HOW TO • JOIN A WO A EVENT".replace("WO A", "WOA"),
+      description: "**Find an event**\n1. Open the **Event Hall** from the Realm Portal.\n2. Browse upcoming gatherings and open an event to read its details.\n3. Check the date, time, description, location and any participation requirements.\n\n**Save your place**\n4. Press **Going** on the event to RSVP.\n5. Return to the Event Hall if you need to review the details or update your response.\n\n**On event day**\nFollow the host's instructions in the event announcement and arrive prepared. RSVPing helps the host and Council plan for attendance, but always read the event post for any special rules."
+    }
   };
   const item=data[section];
   if(!item) return realmCodexHome();
-  return { embeds: [new EmbedBuilder().setColor(0x542080).setTitle(item.title).setDescription(item.description)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("📚 Codex", `${REALM_PREFIX}:codex`), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] };
+  return {
+    embeds: [new EmbedBuilder().setColor(0x542080).setTitle(item.title).setDescription(item.description)],
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("◀ All How-To Guides", `${REALM_PREFIX}:codex`),
+      button("◀ Realm Portal", `${REALM_PREFIX}:home`, ButtonStyle.Secondary)
+    )]
+  };
 }
 
 export async function buildRealmPanel(guildId?: string, userId?: string) {
@@ -653,12 +691,12 @@ export async function buildRealmPanel(guildId?: string, userId?: string) {
       { name: "🎟️ THE RITUAL CHAMBER", value: "Discover active community giveaways and claim your chance at the offering.", inline: true },
       { name: "📜 THE HUNT BOARD", value: bountySummary, inline: true },
       { name: "🏆 THE EVENT HALL", value: "Find upcoming gatherings, meet fellow survivors and mark your attendance.", inline: true },
-      { name: "📚 THE FIELD CODEX", value: "Learn how each chamber works and uncover the rules of the Realm.", inline: true },
+      { name: "📖 THE HOW-TO GUIDE", value: "Step-by-step help for using the Realm, joining activities and getting started.", inline: true },
       { name: "🪄 RUNEBUND MERCHANT", value: "Price crafted goods with the Realm's merchant tools.", inline: true }
     ).setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  CHOOSE YOUR CHAMBER" });
   return { embeds: [portal], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🌌 Arcane Realm", "woa:arcane:open"), button("🎟️ Ritual Chamber", `${REALM_PREFIX}:raffles`), button("📜 Hunt Board", `${REALM_PREFIX}:bounties`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Event Hall", `${REALM_PREFIX}:events`), button("📚 Field Codex", `${REALM_PREFIX}:codex`), button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`)),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Event Hall", `${REALM_PREFIX}:events`), button("📖 How-To Guide", `${REALM_PREFIX}:codex`), button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       button("👤 My WoA Profile", `${REALM_PREFIX}:community:profile`)
     )
