@@ -75,10 +75,10 @@ async function profileView(guildId: string, userId: string, viewerId: string) {
     ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       button("👤 Browse Members", "browse"),
+      ...(!isSelf ? [button("My Profile", "profile")] : []),
       button("◀ Realm Panel", HOME)
     )
   ];
-  if (!isSelf) rows[1].components.splice(1, 0, button("My Profile", "profile"));
   return { embeds: [embed], components: rows };
 }
 
@@ -173,7 +173,7 @@ function browseView() {
 export async function handleCommunityProgressInteraction(interaction: Interaction) {
   if (!interaction.isMessageComponent() || !interaction.customId.startsWith(PREFIX + ":")) return false;
   if (!interaction.guildId) {
-    if (interaction.isButton()) await interaction.reply({ content: "Use WoA Community Progress inside the WoA server.", ephemeral: true });
+    if (interaction.isButton()) await interaction.reply({ content: "Use WoA Community Progress inside the WoA server.", flags: MessageFlags.Ephemeral });
     return true;
   }
   const action = interaction.customId.slice((PREFIX + ":").length);
