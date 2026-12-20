@@ -658,8 +658,8 @@ function realmCodexSection(section: string) {
       description: "**Before you hunt**\n1. Open the **Hunt Board** from the Realm Portal.\n2. Read the active bounty from beginning to end.\n3. Check the required creature, target stat, level range and any special conditions.\n\n**Complete the challenge**\n4. Hunt for a creature that meets every listed requirement.\n5. Gather the proof requested in the bounty instructions. This may include screenshots or specific taming and cryopod details.\n6. Follow the exact turn-in method stated in the bounty announcement.\n\n**Important:** Requirements can change between hunts. The active bounty announcement is the final word—do not rely on an older bounty or skip the proof and turn-in instructions."
     },
     events: {
-      title: "🏆 HOW TO • JOIN A WO A EVENT".replace("WO A", "WOA"),
-      description: "**Find an event**\n1. Open the **Event Hall** from the Realm Portal.\n2. Browse upcoming gatherings and open an event to read its details.\n3. Check the date, time, description, location and any participation requirements.\n\n**Save your place**\n4. Press **Going** on the event to RSVP.\n5. Return to the Event Hall if you need to review the details or update your response.\n\n**On event day**\nFollow the host's instructions in the event announcement and arrive prepared. RSVPing helps the host and Council plan for attendance, but always read the event post for any special rules."
+      title: "🏆 HOW TO • JOIN A WOA EVENT",
+      description: "**Find an event**\n1. Open the **Event Hall** from the Realm Portal.\n2. Browse upcoming gatherings and open an event to read its details.\n3. Check the date, time, description, location and any participation requirements.\n\n**Save your place**\n4. Press **Going** on the event to RSVP.\n5. Keep the event announcement handy so you can refer back to the host’s instructions.\n\n**On event day**\nFollow the host's instructions in the event announcement and arrive prepared. RSVPing helps the host and Council plan for attendance, but always read the event post for any special rules."
     }
   };
   const item=data[section];
