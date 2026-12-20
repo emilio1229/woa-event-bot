@@ -326,7 +326,7 @@ async function showRuneBoundHome(interaction: ButtonInteraction) {
   await interaction.update({
     embeds: [new EmbedBuilder().setColor(0x7B2CBF).setAuthor({ name: "✦ WIZARDS OF ARK  /  RUNEBOUND MERCHANT" })
       .setTitle("🪄 RUNEBOUND MERCHANT")
-      .setDescription("Calculate a creature's minimum point value using the current WoA tier, Tek, base-stat and mutation rates.\n\n**Base stats:** Enter the creature's base stat points only. Exclude mutations, imprint bonuses and manually added levels. Each stat is priced separately.\n\n**Mutation points:** Enter total mutation stat points in steps of 2. Ignore the ancestry counter. At 102+ points, the price requires Council approval.\n\n**Other fees:** Add any extra rarity or Shiny fee manually.")
+      .setDescription("Price creatures or calculate the minimum sale price for the rest of your merchant inventory using the approved WoA schedules.\n\n**Creature base stats:** Enter the creature's base stat points only. Exclude mutations, imprint bonuses and manually added levels. Each stat is priced separately.\n\n**Mutation points:** Enter total mutation stat points in steps of 2. Ignore the ancestry counter. At 102+ points, the price requires Council approval.\n\n**Other fees:** Add any extra rarity or Shiny fee manually.")
       .setFooter({ text: "The Wizards of Ark • RuneBound Merchant" })],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("📖 Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary), button("📚 Full Pricing Guide", REALM_PREFIX + ":runebound:guide")),
