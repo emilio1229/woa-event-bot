@@ -105,7 +105,8 @@ async function buildLiveRiddleEmbed(riddleId: string) {
     riddleStore.getStats(riddleId)
   ]);
   const embed = new EmbedBuilder()
-    .setColor(0x4B0082)
+    .setColor(0x35105C)
+    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  ARCANE SCRIBE" })
     .setTitle("🧩 THE ARCANE RIDDLE")
     
     .setDescription(riddle.question)
@@ -126,6 +127,7 @@ function solvedEmbed(riddle: Awaited<ReturnType<typeof riddleStore.getById>>, wi
     : "No guesses recorded.";
   return new EmbedBuilder()
     .setColor(0xFFD700)
+    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  ARCANE SCRIBE" })
     .setTitle("✨ THE RIDDLE HAS BEEN BROKEN ✨")
     
     .setDescription(riddle.question)
@@ -142,7 +144,8 @@ function solvedEmbed(riddle: Awaited<ReturnType<typeof riddleStore.getById>>, wi
 
 function buildActiveRiddlesEmbed(riddles: Awaited<ReturnType<typeof riddleStore.getActiveRiddles>>) {
   const embed = new EmbedBuilder()
-    .setColor(0x4B0082)
+    .setColor(0x35105C)
+    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  ARCANE SCRIBE" })
     .setTitle("📋 ACTIVE ARCANE RIDDLES")
     
     .setDescription(riddles.length
@@ -162,7 +165,7 @@ function buildActiveRiddlesEmbed(riddles: Awaited<ReturnType<typeof riddleStore.
 
 export function buildRiddlePanel() {
   return {
-    embeds: [new EmbedBuilder().setColor(0x4B0082).setTitle("🧩 THE ARCANE RIDDLE").setDescription("Inscribe a riddle. The first wizard to solve it claims the Sigil reward.")],
+    embeds: [new EmbedBuilder().setColor(0x35105C).setTitle("🧩 THE ARCANE RIDDLE").setDescription("Inscribe a riddle. The first wizard to solve it claims the Sigil reward.")],
     components: [
       row(button("✨ Create Riddle", RIDDLE_PREFIX + ":start"), button("🧠 Generate with AI", RIDDLE_PREFIX + ":ai")),
       row(button("📋 Active Riddles", RIDDLE_PREFIX + ":active"), button("📣 Repost Active Riddle", RIDDLE_PREFIX + ":repost", ButtonStyle.Success)),
