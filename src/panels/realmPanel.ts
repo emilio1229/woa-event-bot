@@ -593,11 +593,12 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     const enteredName = interaction.fields.getTextInputValue("creature").trim();
     const match = getRuneBoundCreatureTier(enteredName);
     if (!match) {
-      await interaction.reply({
+      const response = {
         embeds: [new EmbedBuilder().setColor(0xB34A4A).setTitle("❌ CREATURE NOT FOUND").setDescription("That name is not in the approved WoA tier list. Check the spelling or try the base creature name. No tier has been guessed.")],
-        flags: MessageFlags.Ephemeral,
         components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔎 Try Another Creature", REALM_PREFIX + ":runebound:start", ButtonStyle.Primary), button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))]
-      });
+      };
+      if (interaction.isFromMessage() && interaction.message.ephemeral) await interaction.update(response);
+      else await interaction.reply({ ...response, flags: MessageFlags.Ephemeral });
       return true;
     }
     runeBoundDrafts.set(key, {
@@ -607,7 +608,9 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
       baseCreatureName: match.creatureName,
       creatureVariant: match.variant
     });
-    await interaction.reply({ ...runeBoundSetupView(interaction.guildId, interaction.user.id), flags: MessageFlags.Ephemeral });
+    const setup = runeBoundSetupView(interaction.guildId, interaction.user.id);
+    if (interaction.isFromMessage() && interaction.message.ephemeral) await interaction.update(setup);
+    else await interaction.reply({ ...setup, flags: MessageFlags.Ephemeral });
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:stats:core") {
