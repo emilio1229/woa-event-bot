@@ -531,7 +531,7 @@ export async function buildRealmPanel(guildId?: string) {
       { name: "📜 THE HUNT BOARD", value: bountySummary, inline: true },
       { name: "🏆 THE EVENT HALL", value: "Find upcoming gatherings, meet fellow survivors and mark your attendance.", inline: true },
       { name: "📚 THE FIELD CODEX", value: "Learn how each chamber works and uncover the rules of the Realm.", inline: true },
-      { name: "🪄 RUNBOUND MERCHANT", value: "Price crafted goods with the Realm's merchant tools.", inline: true }
+      { name: "🪄 RUNEBUND MERCHANT", value: "Price crafted goods with the Realm's merchant tools.", inline: true }
     ).setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  CHOOSE YOUR CHAMBER" });
   return { embeds: [portal], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🌌 Arcane Realm", "woa:arcane:open"), button("🎟️ Ritual Chamber", `${REALM_PREFIX}:raffles`), button("📜 Hunt Board", `${REALM_PREFIX}:bounties`)),
