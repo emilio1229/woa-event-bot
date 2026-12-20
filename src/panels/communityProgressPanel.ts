@@ -74,8 +74,9 @@ async function profileView(guildId: string, userId: string, viewerId: string) {
       button("🏅 Achievements", "achievements")
     ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(
-      button("👤 Browse Members", "browse"),
-      ...(isSelf ? [button("🏷️ Display Title", "titles")] : [button("My Profile", "profile")]),
+      button("👑 Hall of Legends", "hall"),
+      button("🔎 Browse Members", "browse"),
+      ...(isSelf ? [button("🏷️ Display Title", "titles")] : [button("👤 My Profile", "profile")]),
       button("◀ Realm Panel", HOME)
     )
   ];
