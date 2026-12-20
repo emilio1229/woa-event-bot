@@ -32,6 +32,7 @@ import { createCommunityRaffle, listMyCommunityRaffles, getCommunityRaffle, upda
 import { confirmHostDelivery, confirmWinnerReceipt, disputeDelivery } from "../services/giveawayDeliveryService.js";
 import { calculateRuneBoundPrice, RUNEBOUND_TIERS } from "../services/runeBoundCalculator.js";
 import { runeBoundGuideHome, runeBoundGuideCategory, runeBoundGuideSection } from "../services/runeBoundMerchantGuide.js";
+import { RUNEBOUND_SHOP_CATEGORIES, runeBoundShopItems, findRuneBoundShopItem, calculateRuneBoundShopPrice, type RuneBoundShopCategory } from "../services/runeBoundShopCalculator.js";
 
 export const REALM_PREFIX = "woa:realm";
 
@@ -329,10 +330,83 @@ async function showRuneBoundHome(interaction: ButtonInteraction) {
       .setFooter({ text: "The Wizards of Ark • RuneBound Merchant" })],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("📖 Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary), button("📚 Full Pricing Guide", REALM_PREFIX + ":runebound:guide")),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏪 Full Shop Calculator", REALM_PREFIX + ":runebound:shop")),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Realm", REALM_PREFIX + ":home", ButtonStyle.Secondary))
     ]
   });
 }
+type RuneBoundShopDraft = { itemId: string; qualityPercent?: 25 | 50 | 75 | 100; cursed: boolean };
+const runeBoundShopDrafts = new Map<string, RuneBoundShopDraft>();
+function runeBoundShopDraftKey(guildId: string, userId: string) { return guildId + ":" + userId; }
+function runeBoundShopCategoryView() {
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+  for (let i = 0; i < RUNEBOUND_SHOP_CATEGORIES.length; i += 4) {
+    rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(...RUNEBOUND_SHOP_CATEGORIES.slice(i, i + 4).map(category =>
+      button(category.emoji + " " + category.label, REALM_PREFIX + ":runebound:shop:category:" + category.id)
+    )));
+  }
+  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary)));
+  return { embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🏪 RUNEBOUND MERCHANT • SHOP CALCULATOR")
+    .setDescription("Choose what you are selling. Select an item, enter its quantity, and the calculator will show the minimum price using the approved Council schedule.\n\n**Equipment:** quality adjustments use the approved quality percentages. Cursed surcharges are available where listed.\n**Important:** blueprint sales and protected items remain prohibited.")], components: rows };
+}
+function runeBoundShopItemView(categoryId: RuneBoundShopCategory) {
+  const category = RUNEBOUND_SHOP_CATEGORIES.find(item => item.id === categoryId);
+  if (!category) return runeBoundShopCategoryView();
+  const available = runeBoundShopItems(categoryId);
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+  for (let i = 0; i < available.length; i += 4) {
+    rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(...available.slice(i, i + 4).map(item =>
+      button(item.name.slice(0, 80), REALM_PREFIX + ":runebound:shop:item:" + item.id)
+    )));
+  }
+  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Categories", REALM_PREFIX + ":runebound:shop", ButtonStyle.Secondary), button("◀ Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary)));
+  return { embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle(category.emoji + " " + category.label.toUpperCase())
+    .setDescription(category.description + "\n\n" + available.map(item => "• **" + item.name + "** — " + item.price.toLocaleString("en-GB") + " points" + (item.detail ? " (" + item.detail + ")" : "")).join("\n"))], components: rows };
+}
+function runeBoundShopOptionsView(guildId: string, userId: string) {
+  const draft = runeBoundShopDrafts.get(runeBoundShopDraftKey(guildId, userId));
+  const item = draft ? findRuneBoundShopItem(draft.itemId) : undefined;
+  if (!draft || !item) return runeBoundShopCategoryView();
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+  if (item.quality) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(...([25, 50, 75, 100] as const).map(value =>
+    button((draft.qualityPercent === value ? "✓ " : "") + value + "%", REALM_PREFIX + ":runebound:shop:quality:" + value, draft.qualityPercent === value ? ButtonStyle.Success : ButtonStyle.Secondary)
+  )));
+  if (item.cursed) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+    button((draft.cursed ? "✓ " : "") + "Cursed Variant", REALM_PREFIX + ":runebound:shop:cursed", draft.cursed ? ButtonStyle.Success : ButtonStyle.Secondary),
+    button("No Cursed Surcharge", REALM_PREFIX + ":runebound:shop:plain", !draft.cursed ? ButtonStyle.Success : ButtonStyle.Secondary)
+  ));
+  const proceed = button("Enter Quantity & Calculate", REALM_PREFIX + ":runebound:shop:quantity");
+  if (item.quality && !draft.qualityPercent) proceed.setDisabled(true);
+  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(proceed, button("◀ Items", REALM_PREFIX + ":runebound:shop:category:" + item.category, ButtonStyle.Secondary)));
+  return { embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 SHOP ITEM • " + item.name.toUpperCase())
+    .setDescription("**Listed minimum:** " + item.price.toLocaleString("en-GB") + " points each" + (item.detail ? "\n" + item.detail : "") +
+      (item.quality ? "\n\nChoose the item's approved quality band. Use the applicable damage or armour cap. Above-cap equipment is prohibited." : "") +
+      (item.cursed ? "\n\nChoose whether the item is a Cursed variant." : ""))], components: rows };
+}
+function runeBoundShopQuantityModal() {
+  const modal = new ModalBuilder().setCustomId(REALM_PREFIX + ":runebound:shop:submit").setTitle("RuneBound • Shop Quantity");
+  modal.addComponents(
+    new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("quantity").setLabel("Quantity").setPlaceholder("1").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(5)),
+    new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("materials").setLabel("Additional material cost (points)").setPlaceholder("0").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(12))
+  );
+  return modal;
+}
+function runeBoundShopResultEmbed(result: ReturnType<typeof calculateRuneBoundShopPrice>) {
+  const embed = new EmbedBuilder().setColor(0x4C9A78).setTitle("🧾 RUNEBOUND MERCHANT • SHOP VALUATION")
+    .setDescription("**Item:** " + result.item.name + "\n**Quantity:** " + result.quantity.toLocaleString("en-GB") +
+      (result.item.quality ? "\n**Quality band:** " + result.qualityPercent + "%" : "") +
+      (result.cursedUnit ? "\n**Variant:** Cursed" : ""));
+  embed.addFields(
+    { name: "Approved base minimum", value: result.unitBase.toLocaleString("en-GB") + " points each", inline: true },
+    ...(result.cursedUnit ? [{ name: "Cursed surcharge", value: result.cursedUnit.toLocaleString("en-GB") + " points each", inline: true }] : []),
+    { name: "Item subtotal", value: result.subtotal.toLocaleString("en-GB") + " points", inline: true },
+    ...(result.materialCost ? [{ name: "Additional material cost", value: result.materialCost.toLocaleString("en-GB") + " points", inline: true }] : []),
+    { name: "Minimum sale price", value: "**" + result.total.toLocaleString("en-GB") + " points**", inline: false }
+  );
+  embed.setFooter({ text: "Wizards of Ark • Runebound Merchant Council • Minimum prices only" });
+  return embed;
+}
+
 function runeBoundRatesView() {
   const base = ["0–49: Free", "50–54: +813", "55–59: +1,625", "60–64: +3,250", "65–69: +4,875", "70–74: +6,500", "75–79: +8,125", "80+: +9,750"];
   const mutations = ["0: Free", "2–10: +650", "12–20: +1,625", "22–40: +3,250", "42–60: +6,500", "62–80: +9,750", "82–100: +13,000", "102+: Council approval required"];
@@ -452,6 +526,25 @@ export async function buildRealmPanel(guildId?: string) {
 
 export async function handleRealmPanel(interaction: Interaction): Promise<boolean> {
 
+  if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:shop:submit") {
+    if (!interaction.guildId) { await interaction.reply({ content: "❌ Use the shop calculator inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
+    const key = runeBoundShopDraftKey(interaction.guildId, interaction.user.id);
+    const draft = runeBoundShopDrafts.get(key);
+    const item = draft ? findRuneBoundShopItem(draft.itemId) : undefined;
+    if (!draft || !item) { await interaction.reply({ content: "❌ Your shop calculation expired. Start again from RuneBound Merchant.", flags: MessageFlags.Ephemeral }); return true; }
+    const quantity = runeBoundReadNumber(interaction, "quantity");
+    const materialCost = runeBoundReadNumber(interaction, "materials");
+    if (quantity === null || materialCost === null || quantity < 1) { await interaction.reply({ content: "❌ Enter a whole quantity of at least 1 and a non-negative material cost.", flags: MessageFlags.Ephemeral }); return true; }
+    try {
+      const result = calculateRuneBoundShopPrice({ item, quantity, qualityPercent: draft.qualityPercent, cursed: draft.cursed, materialCost });
+      runeBoundShopDrafts.delete(key);
+      await interaction.reply({ embeds: [runeBoundShopResultEmbed(result)], flags: MessageFlags.Ephemeral,
+        components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏪 Price Another Item", REALM_PREFIX + ":runebound:shop"), button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))] });
+    } catch (error) {
+      await interaction.reply({ content: "❌ " + (error instanceof Error ? error.message : "Unable to calculate this item."), flags: MessageFlags.Ephemeral });
+    }
+    return true;
+  }
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:stats:core") {
     if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
     const draft = runeBoundDrafts.get(runeBoundKey(interaction.guildId, interaction.user.id));
@@ -526,6 +619,43 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   }
   if (section === "runebound:guide:select" && interaction.isStringSelectMenu()) {
     await interaction.update(runeBoundGuideSection(interaction.values[0])); return true;
+  }
+  if (section === "runebound:shop") { await interaction.update(runeBoundShopCategoryView()); return true; }
+  if (section.startsWith("runebound:shop:category:")) {
+    const category = section.slice("runebound:shop:category:".length) as RuneBoundShopCategory;
+    await interaction.update(runeBoundShopItemView(category)); return true;
+  }
+  if (section.startsWith("runebound:shop:item:")) {
+    const itemId = section.slice("runebound:shop:item:".length);
+    const item = findRuneBoundShopItem(itemId);
+    if (!item) { await interaction.reply({ content: "❌ That shop item is not in the approved pricing list.", flags: MessageFlags.Ephemeral }); return true; }
+    const key = runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id);
+    runeBoundShopDrafts.set(key, { itemId, cursed: false, ...(item.quality ? {} : { qualityPercent: 100 as const }) });
+    if (!item.quality && !item.cursed) await interaction.showModal(runeBoundShopQuantityModal());
+    else await interaction.update(runeBoundShopOptionsView(interaction.guild!.id, interaction.user.id));
+    return true;
+  }
+  if (section.startsWith("runebound:shop:quality:")) {
+    const value = Number(section.slice("runebound:shop:quality:".length));
+    if (![25, 50, 75, 100].includes(value)) { await interaction.reply({ content: "❌ Invalid quality band.", flags: MessageFlags.Ephemeral }); return true; }
+    const draft = runeBoundShopDrafts.get(runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id));
+    if (!draft) { await interaction.reply({ content: "❌ Your shop selection expired.", flags: MessageFlags.Ephemeral }); return true; }
+    draft.qualityPercent = value as 25 | 50 | 75 | 100;
+    await interaction.update(runeBoundShopOptionsView(interaction.guild!.id, interaction.user.id)); return true;
+  }
+  if (section === "runebound:shop:cursed" || section === "runebound:shop:plain") {
+    const draft = runeBoundShopDrafts.get(runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id));
+    if (!draft) { await interaction.reply({ content: "❌ Your shop selection expired.", flags: MessageFlags.Ephemeral }); return true; }
+    draft.cursed = section.endsWith(":cursed");
+    await interaction.update(runeBoundShopOptionsView(interaction.guild!.id, interaction.user.id)); return true;
+  }
+  if (section === "runebound:shop:quantity") {
+    const draft = runeBoundShopDrafts.get(runeBoundShopDraftKey(interaction.guild!.id, interaction.user.id));
+    const item = draft ? findRuneBoundShopItem(draft.itemId) : undefined;
+    if (!draft || !item || (item.quality && !draft.qualityPercent)) {
+      await interaction.reply({ content: "❌ Choose a valid item and quality band first.", flags: MessageFlags.Ephemeral }); return true;
+    }
+    await interaction.showModal(runeBoundShopQuantityModal()); return true;
   }
   if (section === "runebound") { await showRuneBoundHome(interaction as ButtonInteraction); return true; }
   else if (section === "runebound:rates") { await interaction.update(runeBoundRatesView()); return true; }
