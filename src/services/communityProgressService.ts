@@ -208,7 +208,7 @@ export async function getCommunityProfile(guildId: string, userId: string) {
 export async function getCommunityLeaderboard(guildId: string, period: "lifetime" | "month" | "week") {
   if (period === "lifetime") {
     const profiles = await prisma.woACommunityProfile.findMany({
-      where: { guildId, totalXp: { gt: 0 } },
+      where: { guildId, totalXp: { gt: BigInt(0) } },
       orderBy: [{ totalXp: "desc" }, { updatedAt: "asc" }],
       take: 10
     });
