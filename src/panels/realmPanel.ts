@@ -517,39 +517,26 @@ function realmCodexSection(section: string) {
 export async function buildRealmPanel(guildId?: string) {
   const activeBounties = guildId ? await bountyStore.getActive(guildId) : [];
   const bountySummary = activeBounties.length
-    ? activeBounties.slice(0, 3).map(bounty =>
-        `📜 **${bounty.dinos.join(", ")}** — ${bounty.stats.join(", ")} ▸ 40–50`
-      ).join("\n")
-    : "No active bounties right now.";
-
-  const embed = new EmbedBuilder()
+    ? activeBounties.slice(0, 3).map((bounty, index) => "**" + (index + 1) + ". " + bounty.dinos.join(", ") + "**\n⌁ " + bounty.stats.join(", ") + " • Target range 40–50").join("\n\n")
+    : "*The hunt board is quiet. Watch for the next Council inscription.*";
+  const portal = new EmbedBuilder()
     .setColor(0x35105C)
-    .setAuthor({ name: "✦ THE WIZARDS OF ARK  /  REALM PORTAL" })
-    .setTitle("🌌 THE WIZARDS OF ARK REALM")
-    .setDescription("*A living portal to the community — and now, the gateway to the Arcane Realm.*")
+    .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  THE REALM PORTAL" })
+    .setTitle("🌌 THE WIZARDS OF ARK")
+    .setDescription("*Beyond the veil lies a realm of fellowship, discovery and arcane wonder.*\n\nWelcome to the **Realm Portal** — your gateway to the community's gatherings, challenges, knowledge and the Arcane Realm. Choose a chamber below and begin your journey.")
+    .setImage("https://raw.githubusercontent.com/emilio1229/woa-event-bot/main/assets/Arcane%20Realm%20Panel.png")
     .addFields(
-      { name: "🔮 Arcane Realm", value: "Create your Wizard, cast spells, duel other Wizards, collect relics and climb the Trials.", inline: false },
-      { name: "🎟️ Raffles", value: "Active community giveaways", inline: true },
-      { name: "📜 ACTIVE BOUNTY BOARD", value: bountySummary, inline: true },
-      { name: "🏆 Events", value: "Upcoming gatherings", inline: true }
-    )
-    .setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  THE REALM AWAITS" });
-
-  return {
-    embeds: [embed],
-    components: [
-      new ActionRowBuilder<ButtonBuilder>().addComponents(
-        button("🌌 Arcane Realm", "woa:arcane:open"),
-        button("🎟️ Raffles", `${REALM_PREFIX}:raffles`),
-        button("📜 Bounty Board", `${REALM_PREFIX}:bounties`)
-      ),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(
-        button("🏆 Events", `${REALM_PREFIX}:events`),
-        button("📚 Codex", `${REALM_PREFIX}:codex`),
-        button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`)
-      )
-    ]
-  };
+      { name: "✧ THE ARCANE REALM", value: "Create your Wizard, master spells, gather relics and test your strength in the Trials.", inline: false },
+      { name: "🎟️ THE RITUAL CHAMBER", value: "Discover active community giveaways and claim your chance at the offering.", inline: true },
+      { name: "📜 THE HUNT BOARD", value: bountySummary, inline: true },
+      { name: "🏆 THE EVENT HALL", value: "Find upcoming gatherings, meet fellow survivors and mark your attendance.", inline: true },
+      { name: "📚 THE FIELD CODEX", value: "Learn how each chamber works and uncover the rules of the Realm.", inline: true },
+      { name: "🪄 RUNBOUND MERCHANT", value: "Price crafted goods with the Realm's merchant tools.", inline: true }
+    ).setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  CHOOSE YOUR CHAMBER" });
+  return { embeds: [portal], components: [
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🌌 Arcane Realm", "woa:arcane:open"), button("🎟️ Ritual Chamber", `${REALM_PREFIX}:raffles`), button("📜 Hunt Board", `${REALM_PREFIX}:bounties`)),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Event Hall", `${REALM_PREFIX}:events`), button("📚 Field Codex", `${REALM_PREFIX}:codex`), button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`))
+  ] };
 }
 
 export async function handleRealmPanel(interaction: Interaction): Promise<boolean> {
