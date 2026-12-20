@@ -1,6 +1,6 @@
 export type RuneBoundShopCategory =
   | "weapons" | "armour" | "saddles" | "potions"
-  | "traits" | "essences" | "treasure" | "progression";
+  | "traits" | "essences" | "treasure" | "progression" | "shiny-creatures";
 
 export type RuneBoundShopItem = {
   id: string;
@@ -20,7 +20,8 @@ export const RUNEBOUND_SHOP_CATEGORIES: { id: RuneBoundShopCategory; label: stri
   { id: "traits", label: "Creature Traits", emoji: "✨", description: "Approved trait tiers and bundles" },
   { id: "essences", label: "Shiny Essences", emoji: "🔮", description: "Essence class pricing" },
   { id: "treasure", label: "Treasure", emoji: "🗝️", description: "Ascendant maps and keys" },
-  { id: "progression", label: "Progression", emoji: "🏆", description: "Approved progression items" }
+  { id: "progression", label: "Progression", emoji: "🏆", description: "Approved progression items" },
+  { id: "shiny-creatures", label: "Shiny Creatures", emoji: "🌟", description: "Fully tamed Shiny creature minimums by tier and essence class; approved stat limits apply" }
 ];
 
 const items: RuneBoundShopItem[] = [
@@ -63,6 +64,26 @@ const items: RuneBoundShopItem[] = [
   ].map(([id,name,price]) => ({id:String(id),name:String(name),price:Number(price),category:"essences" as const,quality:false})),
   {id:"treasure-cache-map",name:"Ascendant Treasure Cache Map",price:600,detail:"600 each • 12,000 per 20",category:"treasure",quality:false},
   {id:"dragon-hoard-key",name:"Ascendant Dragon Hoard Key",price:500,detail:"500 each • 10,000 per 20",category:"treasure",quality:false},
+  {id:"shiny-c-3rd",name:"C Tier • 3rd Class Shiny",price:17000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-c-2nd",name:"C Tier • 2nd Class Shiny",price:22000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-c-1st",name:"C Tier • 1st Class Shiny",price:27000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-b-3rd",name:"B Tier • 3rd Class Shiny",price:19000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-b-2nd",name:"B Tier • 2nd Class Shiny",price:24000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-b-1st",name:"B Tier • 1st Class Shiny",price:29000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-a-3rd",name:"A Tier • 3rd Class Shiny",price:25000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-a-2nd",name:"A Tier • 2nd Class Shiny",price:30000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-a-1st",name:"A Tier • 1st Class Shiny",price:35000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-s-3rd",name:"S Tier • 3rd Class Shiny",price:30000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-s-2nd",name:"S Tier • 2nd Class Shiny",price:35000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-s-1st",name:"S Tier • 1st Class Shiny",price:40000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-legendary-3rd",name:"Legendary Tier • 3rd Class Shiny",price:35000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-legendary-2nd",name:"Legendary Tier • 2nd Class Shiny",price:40000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-legendary-1st",name:"Legendary Tier • 1st Class Shiny",price:45000,detail:"Fully tamed Shiny; approved stat limits apply",category:"shiny-creatures",quality:false},
+  {id:"shiny-c-colour-only",name:"C Tier • Standard Colour-Only Shiny",price:4000,detail:"Standard creature tier price + 2,000",category:"shiny-creatures",quality:false},
+  {id:"shiny-b-colour-only",name:"B Tier • Standard Colour-Only Shiny",price:6000,detail:"Standard creature tier price + 2,000",category:"shiny-creatures",quality:false},
+  {id:"shiny-a-colour-only",name:"A Tier • Standard Colour-Only Shiny",price:12000,detail:"Standard creature tier price + 2,000",category:"shiny-creatures",quality:false},
+  {id:"shiny-s-colour-only",name:"S Tier • Standard Colour-Only Shiny",price:17000,detail:"Standard creature tier price + 2,000",category:"shiny-creatures",quality:false},
+  {id:"shiny-legendary-colour-only",name:"Legendary Tier • Standard Colour-Only Shiny",price:22000,detail:"Standard creature tier price + 2,000",category:"shiny-creatures",quality:false},
   {id:"max-level-token",name:"Max Level Up Token",price:10000,category:"progression",quality:false},
   {id:"shiny-tracker",name:"Shiny Tracker",price:30000,category:"progression",quality:false}
 ];
