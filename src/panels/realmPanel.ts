@@ -483,7 +483,7 @@ async function showHome(interaction: ButtonInteraction) {
   // Always return to the same illustrated Realm Portal used by /realm.
   // This keeps the portal artwork, copy, and chamber names consistent
   // instead of rebuilding the older text-only home panel.
-  await interaction.update(await buildRealmPanel(interaction.guildId));
+  await interaction.update(await buildRealmPanel(interaction.guildId ?? undefined));
 }
 
 async function showUnknown(interaction: ButtonInteraction, section: string) { await interaction.update({ content: `❌ Unknown Realm section: ${section}`, embeds: [], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Home", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] }); }
