@@ -24,7 +24,7 @@ export const COMMUNITY_TIERS = [
 
 export function xpRequiredForLevel(level: number): number {
   if (level <= 1) return 0;
-  return Math.round(80 * Math.pow(level - 1, 1.85));
+  return Math.round(100 * Math.pow(level - 1, 1.85));
 }
 
 export function getLevelProgress(totalXp: number) {
