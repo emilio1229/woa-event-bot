@@ -31,7 +31,7 @@ import { createCommunityRaffle, listMyCommunityRaffles, getCommunityRaffle, upda
 
 import { confirmHostDelivery, confirmWinnerReceipt, disputeDelivery } from "../services/giveawayDeliveryService.js";
 import { calculateRuneBoundPrice, RUNEBOUND_TIERS } from "../services/runeBoundCalculator.js";
-import { getRuneBoundCreatureTier } from "../services/runeBoundCreatureTiers.js";
+import { getRuneBoundCreatureTier, listRuneBoundCreatures } from "../services/runeBoundCreatureTiers.js";
 import { runeBoundGuideHome, runeBoundGuideCategory, runeBoundGuideSection } from "../services/runeBoundMerchantGuide.js";
 import { RUNEBOUND_SHOP_CATEGORIES, runeBoundShopItems, findRuneBoundShopItem, calculateRuneBoundShopPrice, type RuneBoundShopCategory } from "../services/runeBoundShopCalculator.js";
 
@@ -279,6 +279,36 @@ function runeBoundDraft(guildId: string, userId: string) {
   let draft = runeBoundDrafts.get(key);
   if (!draft) { draft = { tier: null, tek: null }; runeBoundDrafts.set(key, draft); }
   return draft;
+}
+function runeBoundCreatureDirectoryView() {
+  const creatures = listRuneBoundCreatures();
+  const tierOrder = ["Legendary", "S", "A", "B", "C"] as const;
+  const tierEmojis: Record<(typeof tierOrder)[number], string> = {
+    Legendary: "💎",
+    S: "🔴",
+    A: "🟠",
+    B: "🔵",
+    C: "⚪"
+  };
+  const embed = new EmbedBuilder()
+    .setColor(0x7B2CBF)
+    .setTitle("🐉 RUNEBOUND • CREATURE DIRECTORY")
+    .setDescription("Browse the approved WoA creature roster below. Each creature is shown under its assigned tier. Press **Search Creature** to enter a name, alias, or variant such as Tek Rex, Shiny Rex, or S-Rex.");
+  for (const tier of tierOrder) {
+    const names = creatures.filter(creature => creature.tier === tier).map(creature => creature.name);
+    embed.addFields({
+      name: tierEmojis[tier] + " " + tier + " TIER • " + names.length + " CREATURES",
+      value: names.map(name => "• " + name).join("\\n")
+    });
+  }
+  embed.setFooter({ text: "The Wizards of Ark • RuneBound Merchant • Tier assignments follow the approved WoA list" });
+  return {
+    embeds: [embed],
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🔎 Search Creature", REALM_PREFIX + ":runebound:search", ButtonStyle.Primary),
+      button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary)
+    )]
+  };
 }
 function runeBoundCreatureModal() {
   const modal = new ModalBuilder()
@@ -746,6 +776,12 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   else if (section === "runebound:start" || section === "runebound:again") {
     if (!interaction.guildId) { await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true; }
     runeBoundDrafts.set(runeBoundKey(interaction.guildId, interaction.user.id), { tier: null, tek: null });
+    const directory = runeBoundCreatureDirectoryView();
+    if (interaction.isButton() && interaction.message.flags.has(MessageFlags.Ephemeral)) await interaction.update(directory);
+    else await interaction.reply({ ...directory, flags: MessageFlags.Ephemeral });
+    return true;
+  }
+  else if (section === "runebound:search" && interaction.isButton()) {
     await interaction.showModal(runeBoundCreatureModal()); return true;
   }
   else if (section.startsWith("runebound:tier:") && interaction.isButton()) {
