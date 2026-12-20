@@ -403,7 +403,6 @@ function runeBoundEditorView(guildId: string, userId: string) {
   const values = stage === "base" ? (draft.baseStats ??= [0, 0, 0, 0, 0, 0]) : (draft.mutationStats ??= [0, 0, 0, 0, 0, 0]);
   const start = page * 3;
   const visible = [start, start + 1, start + 2];
-  const filled = values.filter(value => Number.isInteger(value) && value >= 0 && value <= 999).length;
   const totalMutations = (draft.mutationStats ?? [0, 0, 0, 0, 0, 0]).reduce((sum, value) => sum + value, 0);
   const statRows = visible.map(index => new ActionRowBuilder<ButtonBuilder>().addComponents(
     button("−10", REALM_PREFIX + ":runebound:editor:adjust:" + stage + ":" + index + ":-10", ButtonStyle.Secondary),
@@ -419,7 +418,7 @@ function runeBoundEditorView(guildId: string, userId: string) {
       ? "Adjust each creature stat from **0 to 999**. Use −10 / −1 / +1 / +10 for quick changes, or **Set** to enter an exact value.\n\n**Page " + (page + 1) + " of 2** • Base creature values only; exclude mutations, imprint bonuses and manually added levels."
       : "Enter mutation points for the same six stats. Each value is **0 to 999**. The calculator totals all six automatically.\n\n**Page " + (page + 1) + " of 2** • Mutation total currently **" + totalMutations + "** points.")
     .addFields(visible.map(index => ({ name: RUNEBOUND_EDITOR_STATS[index], value: "▰ **" + values[index] + "**", inline: true })))
-    .addFields({ name: "Progress", value: stage === "base" ? "Base stats • " + filled + "/6 values initialized" : "Mutation points • " + totalMutations + " total", inline: true },
+    .addFields({ name: stage === "base" ? "Editing" : "Mutation total", value: stage === "base" ? "Stats " + (start + 1) + "–" + (start + 3) + " of 6" : totalMutations + " points", inline: true },
       { name: "Other fees", value: (draft.otherFees ?? 0).toLocaleString("en-US") + " points", inline: true })
     .setFooter({ text: "The Wizards of Ark • RuneBound • Changes are private to your calculation" });
   const pageRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
