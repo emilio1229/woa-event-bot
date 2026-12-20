@@ -417,7 +417,7 @@ function runeBoundShopOptionsView(guildId: string, userId: string) {
   rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(proceed, button("◀ Items", REALM_PREFIX + ":runebound:shop:category:" + item.category, ButtonStyle.Secondary)));
   return { embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("🧮 SHOP ITEM • " + item.name.toUpperCase())
     .setDescription("**Listed minimum:** " + item.price.toLocaleString("en-GB") + " points each" + (item.detail ? "\n" + item.detail : "") +
-      (item.category === "saddles" ? "\n\nSelect Standard or Tek. Enter the saddle armour rating and durability; the calculator applies the approved caps and determines the price band automatically. Above-cap saddles are rejected." :
+      (item.category === "saddles" ? "\n\nSelect Standard or Tek. Enter the saddle armour rating and durability; the calculator applies the armour cap and a universal **1,400 durability cap** for both Standard and Tek saddles. Above-cap saddles are rejected." :
        item.quality ? "\n\nChoose the manual quality price band. Numeric stat caps for this equipment category are not included in the current approved pricing schedule, so automatic calculation is not yet possible." : "") +
       (item.cursed ? "\n\nChoose whether the item is a Cursed variant." : ""))], components: rows };
 }
@@ -437,7 +437,7 @@ function runeBoundShopResultEmbed(result: ReturnType<typeof calculateRuneBoundSh
   const embed = new EmbedBuilder().setColor(0x4C9A78).setTitle("🧾 RUNEBOUND MERCHANT • SHOP VALUATION")
     .setDescription("**Item:** " + result.item.name + "\n**Quantity:** " + result.quantity.toLocaleString("en-GB") +
       (result.item.quality ? "\n**Quality price band:** " + result.qualityPercent + "%" : "") +
-      (result.qualityRatio !== undefined ? "\n**Saddle armour:** " + result.armourValue + " / " + (result.saddleType === "tek" ? "223.2" : "124") + " (" + result.qualityRatio.toFixed(1) + "%)\n**Durability:** " + result.durabilityValue + " / 1,400 : "") +
+      (result.qualityRatio !== undefined ? "\n**Saddle armour:** " + result.armourValue + " / " + (result.saddleType === "tek" ? "223.2" : "124") + " (" + result.qualityRatio.toFixed(1) + "%)\n**Durability:** " + result.durabilityValue + " / 1,400" : "") +
       (result.cursedUnit ? "\n**Variant:** Cursed" : ""));
   embed.addFields(
     { name: "Approved base minimum", value: result.unitBase.toLocaleString("en-GB") + " points each", inline: true },
