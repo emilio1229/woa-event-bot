@@ -280,35 +280,64 @@ function runeBoundDraft(guildId: string, userId: string) {
   if (!draft) { draft = { tier: null, tek: null }; runeBoundDrafts.set(key, draft); }
   return draft;
 }
-function runeBoundCreatureDirectoryView() {
+const RUNEBOUND_CREATURE_TIERS = ["Legendary", "S", "A", "B", "C"] as const;
+function runeBoundCreatureDirectoryView(selectedTier?: string, page = 0) {
   const creatures = listRuneBoundCreatures();
-  const tierOrder = ["Legendary", "S", "A", "B", "C"] as const;
-  const tierEmojis: Record<(typeof tierOrder)[number], string> = {
-    Legendary: "💎",
-    S: "🔴",
-    A: "🟠",
-    B: "🔵",
-    C: "⚪"
+  const tierEmojis: Record<(typeof RUNEBOUND_CREATURE_TIERS)[number], string> = {
+    Legendary: "💎", S: "🔴", A: "🟠", B: "🔵", C: "⚪"
   };
-  const embed = new EmbedBuilder()
-    .setColor(0x7B2CBF)
-    .setTitle("🐉 RUNEBOUND • CREATURE DIRECTORY")
-    .setDescription("Browse the approved WoA creature roster below. Each creature is shown under its assigned tier. Press **Search Creature** to enter a name, alias, or variant such as Tek Rex, Shiny Rex, or S-Rex.");
-  for (const tier of tierOrder) {
-    const names = creatures.filter(creature => creature.tier === tier).map(creature => creature.name);
-    embed.addFields({
-      name: tierEmojis[tier] + " " + tier + " TIER • " + names.length + " CREATURES",
-      value: names.map(name => "• " + name).join("\n")
-    });
+  const tierCounts = RUNEBOUND_CREATURE_TIERS.map(tier => ({
+    tier,
+    count: creatures.filter(creature => creature.tier === tier).length
+  }));
+  const selected = selectedTier && RUNEBOUND_CREATURE_TIERS.includes(selectedTier as typeof RUNEBOUND_CREATURE_TIERS[number])
+    ? selectedTier as typeof RUNEBOUND_CREATURE_TIERS[number] : undefined;
+  const embed = new EmbedBuilder().setColor(0x7B2CBF)
+    .setTitle("🐉 RUNEBOUND • CHOOSE YOUR CREATURE")
+    .setDescription(selected
+      ? tierEmojis[selected] + " **" + selected + " Tier** selected. Choose your creature from the list below, or search by name if you only remember part of it."
+      : "Start by choosing a creature tier. The creature list will then narrow down to that section, so you don't have to scroll through the entire WoA roster.")
+    .addFields(tierCounts.map(item => ({
+      name: tierEmojis[item.tier] + " " + item.tier + " Tier",
+      value: item.count + " approved creatures",
+      inline: true
+    })));
+  const components: ActionRowBuilder<any>[] = [];
+  const tierMenu = new StringSelectMenuBuilder()
+    .setCustomId(REALM_PREFIX + ":runebound:creatures:tier")
+    .setPlaceholder(selected ? "Change creature tier…" : "Choose a creature tier…")
+    .addOptions(RUNEBOUND_CREATURE_TIERS.map(tier => ({
+      label: tier + " Tier",
+      value: tier,
+      description: creatures.filter(creature => creature.tier === tier).length + " approved creatures",
+      emoji: tierEmojis[tier]
+    })));
+  components.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(tierMenu));
+  if (selected) {
+    const names = creatures.filter(creature => creature.tier === selected).map(creature => creature.name);
+    const pageSize = 25;
+    const pageCount = Math.ceil(names.length / pageSize);
+    const safePage = Math.max(0, Math.min(page, pageCount - 1));
+    const pageNames = names.slice(safePage * pageSize, (safePage + 1) * pageSize);
+    const creatureMenu = new StringSelectMenuBuilder()
+      .setCustomId(REALM_PREFIX + ":runebound:creatures:pick")
+      .setPlaceholder("Select a " + selected + " tier creature…")
+      .addOptions(pageNames.map(name => ({ label: name, value: name, description: selected + " Tier creature" })));
+    components.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(creatureMenu));
+    if (pageCount > 1) {
+      components.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button("◀ Previous", REALM_PREFIX + ":runebound:creatures:page:" + selected + ":" + Math.max(0, safePage - 1), ButtonStyle.Secondary).setDisabled(safePage === 0),
+        button("Page " + (safePage + 1) + "/" + pageCount, REALM_PREFIX + ":runebound:creatures:page:noop", ButtonStyle.Secondary).setDisabled(true),
+        button("Next ▶", REALM_PREFIX + ":runebound:creatures:page:" + selected + ":" + Math.min(pageCount - 1, safePage + 1), ButtonStyle.Secondary).setDisabled(safePage >= pageCount - 1)
+      ));
+    }
   }
-  embed.setFooter({ text: "The Wizards of Ark • RuneBound Merchant • Tier assignments follow the approved WoA list" });
-  return {
-    embeds: [embed],
-    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
-      button("🔎 Search Creature", REALM_PREFIX + ":runebound:search", ButtonStyle.Primary),
-      button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary)
-    )]
-  };
+  components.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+    button("🔎 Search by Name", REALM_PREFIX + ":runebound:search", ButtonStyle.Primary),
+    button("◀ RuneBound Merchant", REALM_PREFIX + ":runebound", ButtonStyle.Secondary)
+  ));
+  embed.setFooter({ text: "The Wizards of Ark • RuneBound Merchant • Search accepts aliases and creature variants too" });
+  return { embeds: [embed], components };
 }
 function runeBoundCreatureModal() {
   const modal = new ModalBuilder()
@@ -783,6 +812,33 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
   }
   else if (section === "runebound:search" && interaction.isButton()) {
     await interaction.showModal(runeBoundCreatureModal()); return true;
+  }
+  else if (section === "runebound:creatures:tier" && interaction.isStringSelectMenu()) {
+    await interaction.update(runeBoundCreatureDirectoryView(interaction.values[0])); return true;
+  }
+  else if (section.startsWith("runebound:creatures:page:") && interaction.isButton()) {
+    const parts = section.split(":");
+    if (parts[3] === "noop") return true;
+    const tier = parts[3];
+    const page = Number(parts[4]);
+    if (!RUNEBOUND_CREATURE_TIERS.includes(tier as typeof RUNEBOUND_CREATURE_TIERS[number]) || !Number.isInteger(page) || page < 0) {
+      await interaction.update(runeBoundCreatureDirectoryView()); return true;
+    }
+    await interaction.update(runeBoundCreatureDirectoryView(tier, page)); return true;
+  }
+  else if (section === "runebound:creatures:pick" && interaction.isStringSelectMenu()) {
+    if (!interaction.guildId) {
+      await interaction.reply({ content: "❌ Use RuneBound Merchant inside the WoA server.", flags: MessageFlags.Ephemeral }); return true;
+    }
+    const match = getRuneBoundCreatureTier(interaction.values[0]);
+    if (!match) {
+      await interaction.update(runeBoundCreatureDirectoryView()); return true;
+    }
+    runeBoundDrafts.set(runeBoundKey(interaction.guildId, interaction.user.id), {
+      tier: match.tierValue, tek: false, creatureName: match.creatureName,
+      baseCreatureName: match.creatureName, creatureVariant: null
+    });
+    await interaction.update(runeBoundSetupView(interaction.guildId, interaction.user.id)); return true;
   }
   else if (section.startsWith("runebound:tier:") && interaction.isButton()) {
     const draft = runeBoundDraft(interaction.guild!.id, interaction.user.id);
