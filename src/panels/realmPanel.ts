@@ -253,12 +253,12 @@ async function submitCommunityEvent(interaction: ModalSubmitInteraction) {
     if (!updated) { await interaction.reply({ content: "❌ You cannot edit that event, or it is no longer editable.", flags: MessageFlags.Ephemeral }); return; }
   } else {
     const created = await createCommunityEvent({ guildId: interaction.guildId, creatorId: interaction.user.id, ...input });
-    await notifyCouncilOfPendingApproval(interaction.client, interaction.guildId, {
+    void notifyCouncilOfPendingApproval(interaction.client, interaction.guildId, {
       kind: "Community event submission",
       title: created.title,
       submittedBy: interaction.user.id,
       details: "Event date: <t:" + created.startAtUnix + ":F> • " + created.timezone + "\nMap / location: " + created.mapLocation
-    });
+    }).catch(error => console.warn("Council event DM notification failed:", error));
   }
   communityEventDrafts.delete(draftKey);
   await interaction.reply({ content: "🕒 **Submitted to the High Council.** Your event will only appear in the shared Realm Events panel after approval. Check **My Events** for its status.", flags: MessageFlags.Ephemeral });
@@ -788,12 +788,12 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     } else {
       submission = await createCommunityRaffle({ guildId: interaction.guildId, creatorId: interaction.user.id, ...input });
     }
-    await notifyCouncilOfPendingApproval(interaction.client, interaction.guildId, {
+    void notifyCouncilOfPendingApproval(interaction.client, interaction.guildId, {
       kind: "Player giveaway submission",
       title: submission.name,
       submittedBy: interaction.user.id,
       details: "Prize: " + submission.prize + "\nEnds: <t:" + Math.floor(Number(submission.endsAt) / 1000) + ":F>"
-    });
+    }).catch(error => console.warn("Council giveaway DM notification failed:", error));
     await interaction.reply({ content: "🕒 **Your giveaway has been submitted to the High Council.** It will only be published after approval. Hosts cannot enter their own giveaway.", flags: MessageFlags.Ephemeral }); return true;
   }
   if (interaction.isModalSubmit() && interaction.customId.startsWith(REALM_PREFIX + ":community:submit")) { await submitCommunityEvent(interaction); return true; }
@@ -865,13 +865,13 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
             creatureName: draft.creatureName ?? draft.baseCreatureName ?? "Unknown creature", tierLabel: result.tierLabel, tek: result.tek,
             baseStats, mutationStats, mutationPoints, otherFees: draft.otherFees ?? 0, baseSubtotal });
           if (approval.created) {
-            await notifyCouncilOfPendingApproval(interaction.client, interaction.guildId, {
+            void notifyCouncilOfPendingApproval(interaction.client, interaction.guildId, {
               kind: "RuneBound mutation price approval",
               title: approval.request.creatureName + " • " + approval.request.mutationPoints + " mutation points",
               submittedBy: interaction.user.id,
               details: "Tier: " + approval.request.tierLabel + " • Variant: " + (approval.request.tek ? "Tek" : "Standard") +
                 "\nKnown subtotal: " + approval.request.baseSubtotal.toLocaleString("en-GB") + " points"
-            });
+            }).catch(error => console.warn("Council RuneBound DM notification failed:", error));
           }
         }
         runeBoundDrafts.delete(runeBoundKey(interaction.guildId, interaction.user.id));
