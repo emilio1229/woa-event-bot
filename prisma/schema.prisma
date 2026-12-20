@@ -366,7 +366,7 @@ model AstralSelectionNotification {
 model WoACommunityProfile {
   guildId      String
   userId       String
-  totalXp      Int      @default(0)
+  totalXp      BigInt   @default(0)
   selectedTitle String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
