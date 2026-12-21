@@ -50,9 +50,6 @@ function chooseLine(guildId: string, category: MysticWandererCategory) {
   return line;
 }
 
-function cleanMention(content: string, botId: string) {
-  return content.replace(new RegExp("<@!?" + botId + ">", "g"), "").trim().toLowerCase();
-}
 
 function buildHelpResponse() {
   const embed = new EmbedBuilder()
