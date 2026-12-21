@@ -36,9 +36,9 @@ export async function buildMysticWandererCouncilPanel(guildId: string) {
   const embed = new EmbedBuilder()
     .setColor(0x542080)
     .setTitle("🧙 THE MYSTIC WANDERER")
-    .setDescription("Control where the Wanderer may appear and how often. Settings are saved separately for this server. The Wanderer cannot post in channels that have not been selected.")
+    .setDescription("Players can summon the Wanderer with an @mention in any channel. The approved-channel list controls only spontaneous appearances. Settings are saved separately for this server.")
     .addFields(
-      { name: "Status", value: settings.enabled && settings.channelIds.length ? "🟢 Enabled" : "🔴 Silent", inline: true },
+      { name: "Direct summons", value: settings.enabled ? "🟢 Available in every channel" : "🔴 Disabled", inline: true },
       { name: "Daily appearance limit", value: String(settings.dailyLimit), inline: true },
       { name: "Today", value: (settings.dailyKey === new Date().toISOString().slice(0, 10) ? settings.dailyCount : 0) + " / " + settings.dailyLimit, inline: true },
       { name: "Minimum cooldown", value: settings.cooldownMinutes + " minutes", inline: true },
@@ -60,7 +60,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string) {
       new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelMenu),
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         controlButton(settings.enabled ? "🔴 Silence Wanderer" : "🟢 Enable Wanderer", PREFIX + ":toggle", settings.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-        controlButton("🧹 Clear Channels & Silence", PREFIX + ":clear", ButtonStyle.Danger),
+        controlButton("🧹 Clear Auto-Post Channels", PREFIX + ":clear", ButtonStyle.Danger),
         controlButton("👁️ Preview", PREFIX + ":preview"),
         controlButton("◀ Council", "woa:council:home")
       ),
@@ -96,16 +96,12 @@ export async function handleMysticWandererCouncilPanel(interaction: Interaction)
     await interaction.update(await buildMysticWandererCouncilPanel(interaction.guildId));
     return true;
   } else if (action === "toggle") {
-    if (!settings.enabled && settings.channelIds.length === 0) {
-      await interaction.reply({ content: "Select at least one approved channel before enabling the Wanderer.", ephemeral: true });
-      return true;
-    }
     await updateMysticWandererSettings(interaction.guildId, { enabled: !settings.enabled });
   } else if (action === "preview") {
     await interaction.reply({ content: "🧙 The Wanderer has a thought: \"I have traveled across seven realms today and still cannot remember why I entered this room.\"", ephemeral: true });
     return true;
   } else if (action === "clear") {
-    await updateMysticWandererSettings(interaction.guildId, { enabled: false, channelIds: [] });
+    await updateMysticWandererSettings(interaction.guildId, { channelIds: [] });
   } else if (action === "daily") {
     const values = [2, 3, 5];
     const current = values.indexOf(settings.dailyLimit);
