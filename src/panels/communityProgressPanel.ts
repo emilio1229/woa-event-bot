@@ -82,6 +82,10 @@ async function profileView(guildId: string, userId: string, viewerId: string) {
   return { embeds: [embed], components: rows };
 }
 
+export async function buildCommunityProfilePanel(guildId: string, userId: string) {
+  return profileView(guildId, userId, userId);
+}
+
 async function leaderboardView(guildId: string, period: "lifetime" | "month" | "week") {
   const entries = await getCommunityLeaderboard(guildId, period);
   const heading = period === "lifetime" ? "LIFETIME RANKINGS" : period === "month" ? "MONTHLY ASCENSION" : "WEEKLY RANKINGS";
