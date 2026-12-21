@@ -5,8 +5,7 @@ export const MYSTIC_WANDERER_CATEGORIES = ["banter", "random", "recognition", "m
 export type MysticWandererCategory = typeof MYSTIC_WANDERER_CATEGORIES[number];
 
 export type MysticWandererSchedule = {
-  id: string; name: string; enabled: boolean; startTime: string; endTime: string;
-  days: number[]; channelIds: string[]; chancePercent: number;
+  id: string; name: string; enabled: boolean; channelIds: string[]; chancePercent: number;
 };
 export type MysticWandererSettings = {
   guildId: string; enabled: boolean; channelIds: string[]; summonChannelIds: string[];
@@ -29,12 +28,9 @@ function parseSchedules(value: unknown): MysticWandererSchedule[] {
   return value.flatMap((item): MysticWandererSchedule[] => {
     if (!item || typeof item !== "object") return [];
     const row = item as Record<string, unknown>;
-    if (typeof row.id !== "string" || typeof row.name !== "string" ||
-      typeof row.startTime !== "string" || typeof row.endTime !== "string") return [];
+    if (typeof row.id !== "string" || typeof row.name !== "string") return [];
     return [{
       id: row.id, name: row.name.slice(0, 50), enabled: row.enabled === true,
-      startTime: row.startTime, endTime: row.endTime,
-      days: Array.isArray(row.days) ? row.days.filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6) : [],
       channelIds: Array.isArray(row.channelIds) ? row.channelIds.filter((id): id is string => typeof id === "string").slice(0, 25) : [],
       chancePercent: Number.isInteger(row.chancePercent) ? Math.max(0, Math.min(100, row.chancePercent as number)) : 2
     }];
@@ -76,22 +72,9 @@ export async function updateMysticWandererSettings(
   cache.set(guildId, { value, expiresAt: Date.now() + CACHE_MS });
   return value;
 }
-export function getActiveMysticWandererSchedule(settings: MysticWandererSettings, channelId: string, now = new Date()): MysticWandererSchedule | null {
+export function getActiveMysticWandererSchedule(settings: MysticWandererSettings, channelId: string): MysticWandererSchedule | null {
   if (!settings.schedules.length) return null;
-  const local = DateTime.fromJSDate(now, { zone: settings.timezone });
-  if (!local.isValid) return null;
-  const minute = local.hour * 60 + local.minute;
-  for (const schedule of settings.schedules) {
-    if (!schedule.enabled || !schedule.channelIds.includes(channelId)) continue;
-    const [sh, sm] = schedule.startTime.split(":").map(Number);
-    const [eh, em] = schedule.endTime.split(":").map(Number);
-    if (![sh, sm, eh, em].every(Number.isInteger) || sh < 0 || sh > 23 || eh < 0 || eh > 23 || sm < 0 || sm > 59 || em < 0 || em > 59) continue;
-    const start = sh * 60 + sm, end = eh * 60 + em;
-    const activeDay = end < start && minute < end ? (local.weekday % 7 + 6) % 7 : local.weekday % 7;
-    if (!schedule.days.includes(activeDay)) continue;
-    if (start === end || (end > start ? minute >= start && minute < end : minute >= start || minute < end)) return schedule;
-  }
-  return null;
+  return settings.schedules.find(schedule => schedule.enabled && schedule.channelIds.includes(channelId)) ?? null;
 }
 export async function claimMysticWandererAppearance(guildId: string, channelId: string): Promise<boolean> {
   const settings = await getMysticWandererSettings(guildId);
@@ -106,7 +89,7 @@ export async function claimMysticWandererAppearance(guildId: string, channelId: 
     data: { dailyKey: today, dailyCount: 0 }
   });
   const allowed = settings.schedules.length
-    ? Boolean(getActiveMysticWandererSchedule(settings, channelId, now))
+    ? Boolean(getActiveMysticWandererSchedule(settings, channelId))
     : settings.channelIds.includes(channelId);
   if (!allowed) return false;
   const result = await prisma.mysticWandererSettings.updateMany({

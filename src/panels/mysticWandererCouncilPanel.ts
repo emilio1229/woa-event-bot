@@ -10,7 +10,6 @@ import {
 } from "../services/mysticWandererService.js";
 
 const PREFIX = "woa:council:wanderer";
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const CATEGORY_LABELS: Record<MysticWandererCategory, string> = {
   banter: "💬 Banter", random: "🎲 Random Thoughts", recognition: "✨ Recognition", mystery: "🔮 Mysteries"
 };
@@ -19,22 +18,13 @@ const button = (label: string, id: string, style = ButtonStyle.Secondary) =>
 const textField = (id: string, label: string, value: string, style = TextInputStyle.Short, max = 100) =>
   new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(true).setMaxLength(max).setValue(value);
 
-function validTime(value: string) { return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value); }
-function validDays(value: string) {
-  const names = value.split(/[ ,]+/).map(v => v.trim().toLowerCase()).filter(Boolean);
-  const days = names.map(v => DAY_LABELS.findIndex(day => day.toLowerCase() === v));
-  return days.length > 0 && days.every(day => day >= 0) ? [...new Set(days)] : null;
-}
 function scheduleLabel(s: MysticWandererSchedule) {
-  const days = s.days.map(day => DAY_LABELS[day]).join(",");
-  return (s.enabled ? "🟢 " : "⏸️ ") + s.name.slice(0, 55) + " • " + s.startTime + "–" + s.endTime + " • " + (days || "No days");
+  return (s.enabled ? "🟢 " : "⏸️ ") + s.name.slice(0, 65) + " • " + s.chancePercent + "% chance";
 }
 function scheduleSummary(s: MysticWandererSchedule | undefined) {
-  if (!s) return "Select a schedule above to configure its days, hours and approved channels.";
+  if (!s) return "Select a schedule above to configure its speaking chance and approved channels.";
   return [
     "**" + s.name + "** — " + (s.enabled ? "Enabled" : "Paused"),
-    "Hours: **" + s.startTime + "–" + s.endTime + "**",
-    "Days: **" + (s.days.map(day => DAY_LABELS[day]).join(", ") || "None") + "**",
     "Appearance chance per eligible message: **" + s.chancePercent + "%**",
     "Approved channels: " + (s.channelIds.length ? s.channelIds.map(id => "<#" + id + ">").join(", ") : "None — this schedule cannot post.")
   ].join("\n");
@@ -48,7 +38,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string, selectedI
   const embed = new EmbedBuilder().setColor(0x542080).setTitle("🧙 THE MYSTIC WANDERER — " + (view === "settings" ? "ACTIVITY SETTINGS" : "COUNCIL CONTROL"))
     .setDescription(view === "settings"
       ? "Configure exact numeric limits, the server timezone, and the Wanderer's interaction styles. No preset cycles."
-      : "Build as many schedules as you need. Each schedule has its own exact hours, days, activity chance and approved channels. The master switch pauses everything without deleting settings.")
+      : "Choose where the Wanderer can speak and what he can say. He keeps going until an admin presses Stop Wanderer.")
     .addFields(
       { name: "Master control", value: s.enabled ? "🟢 Enabled" : "🔴 Paused", inline: true },
       { name: "Server timezone", value: "`" + s.timezone + "`", inline: true },
@@ -59,7 +49,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string, selectedI
     );
   if (view === "main") {
     embed.addFields(
-      { name: "Schedules • " + s.schedules.length, value: s.schedules.length ? s.schedules.slice(0, 8).map(scheduleLabel).join("\n") : "No schedules yet. Create one to begin using exact time windows." },
+      { name: "Schedules • " + s.schedules.length, value: s.schedules.length ? s.schedules.slice(0, 8).map(scheduleLabel).join("\n") : "No schedules yet. Create one to choose approved channels." },
       { name: "Selected schedule", value: scheduleSummary(selected) },
       { name: "Summon channels", value: s.summonChannelIds.length ? s.summonChannelIds.map(id => "<#" + id + ">").join(", ") : "None — player summons are disabled." }
     );
@@ -72,7 +62,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string, selectedI
       rows.push(new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channels));
     }
     rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
-      button(s.enabled ? "🔴 Pause All" : "🟢 Enable All", PREFIX + ":master", s.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+      button(s.enabled ? "⏹ Stop Wanderer" : "▶ Start Wanderer", PREFIX + ":master", s.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
       button("＋ New Schedule", PREFIX + ":new", ButtonStyle.Primary),
       button("✎ Edit Selected", PREFIX + ":edit:" + selectedScheduleId, ButtonStyle.Primary),
       button(selected?.enabled ? "⏸ Pause Schedule" : "▶ Enable Schedule", PREFIX + ":toggle:" + selectedScheduleId),
@@ -102,11 +92,8 @@ export async function buildMysticWandererCouncilPanel(guildId: string, selectedI
 function showScheduleModal(interaction: ButtonInteraction, schedule?: MysticWandererSchedule) {
   const modal = new ModalBuilder().setCustomId(PREFIX + ":save:" + (schedule?.id ?? "new")).setTitle(schedule ? "Edit Wanderer Schedule" : "Create Wanderer Schedule");
   modal.addComponents(
-    new ActionRowBuilder<TextInputBuilder>().addComponents(textField("name", "Schedule name", schedule?.name ?? "Evening wander")),
-    new ActionRowBuilder<TextInputBuilder>().addComponents(textField("start", "Start time (24h HH:MM)", schedule?.startTime ?? "18:00", TextInputStyle.Short, 5)),
-    new ActionRowBuilder<TextInputBuilder>().addComponents(textField("end", "End time (24h HH:MM)", schedule?.endTime ?? "22:00", TextInputStyle.Short, 5)),
-    new ActionRowBuilder<TextInputBuilder>().addComponents(textField("days", "Days (Sun,Mon,Tue,Wed,Thu,Fri,Sat)", schedule?.days.map(d => DAY_LABELS[d]).join(",") ?? "Mon,Tue,Wed,Thu,Fri", TextInputStyle.Short, 40)),
-    new ActionRowBuilder<TextInputBuilder>().addComponents(textField("chance", "Appearance chance per message (0–100)", String(schedule?.chancePercent ?? 2), TextInputStyle.Short, 3))
+    new ActionRowBuilder<TextInputBuilder>().addComponents(textField("name", "Schedule name", schedule?.name ?? "Wanderer")),
+    new ActionRowBuilder<TextInputBuilder>().addComponents(textField("chance", "Chance to speak when chat is active (0–100)", String(schedule?.chancePercent ?? 2), TextInputStyle.Short, 3))
   );
   return interaction.showModal(modal);
 }
@@ -157,12 +144,9 @@ export async function handleMysticWandererCouncilPanel(interaction: Interaction)
     if (id.startsWith(PREFIX + ":save:")) {
       const scheduleId = id.slice((PREFIX + ":save:").length);
       const name = interaction.fields.getTextInputValue("name").trim();
-      const startTime = interaction.fields.getTextInputValue("start").trim();
-      const endTime = interaction.fields.getTextInputValue("end").trim();
-      const days = validDays(interaction.fields.getTextInputValue("days"));
       const chancePercent = Number(interaction.fields.getTextInputValue("chance"));
-      if (!name || !validTime(startTime) || !validTime(endTime) || !days || !Number.isInteger(chancePercent) || chancePercent < 0 || chancePercent > 100) {
-        await interaction.reply({ content: "⚠️ Invalid schedule. Use HH:MM, valid day names, and a whole-number chance from 0 to 100.", ephemeral: true });
+      if (!name || !Number.isInteger(chancePercent) || chancePercent < 0 || chancePercent > 100) {
+        await interaction.reply({ content: "⚠️ Enter a schedule name and a whole-number chance from 0 to 100.", ephemeral: true });
         return true;
       }
       const existing = settings.schedules.find(item => item.id === scheduleId);
@@ -171,8 +155,8 @@ export async function handleMysticWandererCouncilPanel(interaction: Interaction)
         return true;
       }
       const next: MysticWandererSchedule = existing
-        ? { ...existing, name, startTime, endTime, days, chancePercent }
-        : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name, enabled: false, startTime, endTime, days, chancePercent, channelIds: [] };
+        ? { ...existing, name, chancePercent }
+        : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name, enabled: false, chancePercent, channelIds: [] };
       const schedules = existing ? settings.schedules.map(item => item.id === scheduleId ? next : item) : [...settings.schedules, next];
       await updateMysticWandererSettings(interaction.guildId, { schedules });
       await refresh(interaction, interaction.guildId, next.id);
