@@ -7,6 +7,7 @@ export type MysticWandererSettings = {
   guildId: string;
   enabled: boolean;
   channelIds: string[];
+  summonChannelIds: string[];
   dailyLimit: number;
   cooldownMinutes: number;
   interactionTypes: string[];
@@ -19,6 +20,7 @@ export type MysticWandererSettings = {
 const DEFAULTS = {
   enabled: false,
   channelIds: [] as string[],
+  summonChannelIds: [] as string[],
   dailyLimit: 3,
   cooldownMinutes: 60,
   interactionTypes: [...MYSTIC_WANDERER_CATEGORIES],
@@ -35,6 +37,7 @@ function normalize(row: MysticWandererSettings): MysticWandererSettings {
   return {
     ...row,
     channelIds: [...row.channelIds],
+    summonChannelIds: [...row.summonChannelIds],
     interactionTypes: row.interactionTypes.filter(value => MYSTIC_WANDERER_CATEGORIES.includes(value as MysticWandererCategory)),
     recentMessages: [...row.recentMessages]
   };
@@ -52,12 +55,13 @@ export async function getMysticWandererSettings(guildId: string): Promise<Mystic
 
 export async function updateMysticWandererSettings(
   guildId: string,
-  patch: Partial<Pick<MysticWandererSettings, "enabled" | "channelIds" | "dailyLimit" | "cooldownMinutes" | "interactionTypes">>
+  patch: Partial<Pick<MysticWandererSettings, "enabled" | "channelIds" | "summonChannelIds" | "dailyLimit" | "cooldownMinutes" | "interactionTypes">>
 ): Promise<MysticWandererSettings> {
   const current = await getMysticWandererSettings(guildId);
   const next = {
     enabled: patch.enabled ?? current.enabled,
     channelIds: patch.channelIds ?? current.channelIds,
+    summonChannelIds: patch.summonChannelIds ?? current.summonChannelIds,
     dailyLimit: patch.dailyLimit ?? current.dailyLimit,
     cooldownMinutes: patch.cooldownMinutes ?? current.cooldownMinutes,
     interactionTypes: patch.interactionTypes ?? current.interactionTypes
