@@ -408,6 +408,7 @@ model MysticWandererSettings {
   guildId             String   @id
   enabled             Boolean  @default(false)
   channelIds          String[] @default([])
+  summonChannelIds    String[] @default([])
   dailyLimit          Int      @default(3)
   cooldownMinutes     Int      @default(60)
   interactionTypes    String[] @default(["banter", "random", "recognition", "mystery"])
