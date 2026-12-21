@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, Events } from "discord.js";
+import { EmbedBuilder, Events } from "discord.js";
 import type { BotClient } from "../index.js";
 import { buildCommunityProfilePanel } from "../panels/communityProgressPanel.js";
 import { buildRealmPanel } from "../panels/realmPanel.js";
@@ -38,10 +38,10 @@ const LINES: Record<MysticWandererCategory, string[]> = {
   ]
 };
 
-const SERIOUS_CONTENT = /\\b(ban(?:ned)?|moderation|staff complaint|appeal|report|ticket|support|grief|grieving|death|dead|injur(?:y|ed)|scam|stolen|hack(?:ed|ing)?|abuse|harass(?:ment)?|refund|payment issue|crash|broken|bug report)\\b/i;
-const SERIOUS_CHANNEL = /\\b(admin|staff|mod|moderation|support|ticket|log|report|appeal|council)\\b/i;
-const RECOGNITION_CONTEXT = /\\b(thanks|thank you|congrats|congratulations|finally|we did it|got it|that helped|nice work|well done)\\b/i;
-const BANTER_CONTEXT = /\\b(goodnight|good night|bed|sleep|breeding|breed|dodo|family tree)\\b/i;
+const SERIOUS_CONTENT = /\b(ban(?:ned)?|moderation|staff complaint|appeal|report|ticket|support|grief|grieving|death|dead|injur(?:y|ed)|scam|stolen|hack(?:ed|ing)?|abuse|harass(?:ment)?|refund|payment issue|crash|broken|bug report)\b/i;
+const SERIOUS_CHANNEL = /\b(admin|staff|mod|moderation|support|ticket|log|report|appeal|council)\b/i;
+const RECOGNITION_CONTEXT = /\b(thanks|thank you|congrats|congratulations|finally|we did it|got it|that helped|nice work|well done)\b/i;
+const BANTER_CONTEXT = /\b(goodnight|good night|bed|sleep|breeding|breed|dodo|family tree)\b/i;
 
 function chooseLine(guildId: string, category: MysticWandererCategory) {
   const recent = recentByGuild.get(guildId) ?? [];
@@ -80,12 +80,12 @@ export function registerMysticWandererHandlers(client: BotClient) {
       const directlySummoned = message.mentions.users.has(client.user.id);
       if (directlySummoned) {
         const request = cleanMention(message.content, client.user.id);
-        if (/\\b(help|what can you do|commands|how do i)\\b/.test(request) || !request) {
+        if (/\b(help|what can you do|commands|how do i)\b/.test(request) || !request) {
           await message.reply({ ...buildHelpResponse(), allowedMentions: { parse: [], repliedUser: false } });
           return;
         }
 
-        if (/\\b(profile|my progress|progress|level|achievement|achievements|xp)\\b/.test(request)) {
+        if (/\b(profile|my progress|progress|level|achievement|achievements|xp)\b/.test(request)) {
           const panel = await buildCommunityProfilePanel(message.guildId, message.author.id);
           await message.reply({
             content: "Certainly, traveler. Let's see what the Realm remembers of your journey.",
@@ -95,7 +95,7 @@ export function registerMysticWandererHandlers(client: BotClient) {
           return;
         }
 
-        const intro = /\\b(event|events|bount|hunt|sigil|ledger|realm|panel)\\b/.test(request)
+        const intro = /\b(event|events|bount|hunt|sigil|ledger|realm|panel)\b/.test(request)
           ? "Ahh, looking for a particular chamber? The Realm Portal will point the way."
           : "At your service, traveler. Let's see what the Realm has to offer.";
         await message.reply({
