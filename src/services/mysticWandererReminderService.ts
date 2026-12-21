@@ -1,4 +1,4 @@
-import { Client } from "discord.js";
+import type { Client } from "discord.js";
 import { raffleStore } from "../raffleStore.js";
 import { bountyStore } from "../utils/bountyStore.js";
 import { getMysticWandererSettings } from "./mysticWandererService.js";
@@ -77,7 +77,7 @@ async function checkGuild(client: Client, guildId: string): Promise<void> {
   if (!approvedChannelIds.length) return;
 
   const now = Date.now();
-  let dueAt = nextReminderAt.get(guildId);
+  const dueAt = nextReminderAt.get(guildId);
   if (!dueAt) {
     nextReminderAt.set(guildId, now + randomBetween(FIRST_REMINDER_MIN_MS, FIRST_REMINDER_MAX_MS));
     return;
