@@ -80,12 +80,7 @@ export function registerMysticWandererHandlers(client: BotClient) {
       const directlySummoned = message.mentions.users.has(client.user.id);
       if (directlySummoned) {
         const request = cleanMention(message.content, client.user.id);
-        if (/\b(help|what can you do|commands|how do i)\b/.test(request) || !request) {
-          await message.reply({ ...buildHelpResponse(), allowedMentions: { parse: [], repliedUser: false } });
-          return;
-        }
-
-        if (/\b(profile|my progress|progress|level|achievement|achievements|xp)\b/.test(request)) {
+        if (/\b(profile|my progress|progress|level|achievement|achievements|xp|stats|rank|leaderboard)\b/.test(request)) {
           const panel = await buildCommunityProfilePanel(message.guildId, message.author.id);
           await message.reply({
             content: "Certainly, traveler. Let's see what the Realm remembers of your journey.",
@@ -95,11 +90,22 @@ export function registerMysticWandererHandlers(client: BotClient) {
           return;
         }
 
-        const intro = /\b(event|events|bount|hunt|sigil|ledger|realm|panel)\b/.test(request)
-          ? "Ahh, looking for a particular chamber? The Realm Portal will point the way."
-          : "At your service, traveler. Let's see what the Realm has to offer.";
+        if (/\b(event|events|bount|hunt|sigil|ledger|realm|panel)\b/.test(request)) {
+          await message.reply({
+            content: "Ahh, looking for a particular chamber? The Realm Portal will point the way.",
+            ...(await buildRealmPanel(message.guildId, message.author.id)),
+            allowedMentions: { parse: [], repliedUser: false }
+          });
+          return;
+        }
+
+        if (/\b(help|what can you do|commands|how do i)\b/.test(request) || !request) {
+          await message.reply({ ...buildHelpResponse(), allowedMentions: { parse: [], repliedUser: false } });
+          return;
+        }
+
         await message.reply({
-          content: intro,
+          content: "At your service, traveler. Let's see what the Realm has to offer.",
           ...(await buildRealmPanel(message.guildId, message.author.id)),
           allowedMentions: { parse: [], repliedUser: false }
         });
