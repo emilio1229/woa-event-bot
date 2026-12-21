@@ -218,8 +218,8 @@ export async function handleMysticWandererCouncilPanel(interaction: Interaction)
     const scheduleId = action.slice(7);
     if (!settings.schedules.some(item => item.id === scheduleId)) { await interaction.reply({ content: "Select a schedule first.", ephemeral: true }); return true; }
     await updateMysticWandererSettings(interaction.guildId, { schedules: settings.schedules.filter(item => item.id !== scheduleId) });
-  } else if (action === "settings") { await refresh(interaction, interaction.guildId, undefined, "settings"); return true; }
-  else if (action === "back") { await refresh(interaction, interaction.guildId); return true; }
+  } else if (action === "home" || action === "back") { await refresh(interaction, interaction.guildId); return true; }
+  else if (action === "settings") { await refresh(interaction, interaction.guildId, undefined, "settings"); return true; }
   else if (action === "limits") {
     const modal = new ModalBuilder().setCustomId(PREFIX + ":save-limits").setTitle("Wanderer Activity Limits");
     modal.addComponents(
