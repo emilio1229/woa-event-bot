@@ -165,6 +165,10 @@ export async function handleMysticWandererCouncilPanel(interaction: Interaction)
         return true;
       }
       const existing = settings.schedules.find(item => item.id === scheduleId);
+      if (!existing && settings.schedules.length >= 25) {
+        await interaction.reply({ content: "⚠️ The Council panel supports up to 25 schedules so every schedule remains directly selectable. Delete an unused schedule before adding another.", ephemeral: true });
+        return true;
+      }
       const next: MysticWandererSchedule = existing
         ? { ...existing, name, startTime, endTime, days, chancePercent }
         : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name, enabled: false, startTime, endTime, days, chancePercent, channelIds: [] };
