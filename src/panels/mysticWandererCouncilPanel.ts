@@ -10,7 +10,6 @@ import {
 } from "../services/mysticWandererService.js";
 
 const PREFIX = "woa:council:wanderer";
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const CATEGORY_LABELS: Record<MysticWandererCategory, string> = {
   banter: "💬 Banter", random: "🎲 Random Thoughts", recognition: "✨ Recognition", mystery: "🔮 Mysteries"
 };
@@ -19,12 +18,6 @@ const button = (label: string, id: string, style = ButtonStyle.Secondary) =>
 const textField = (id: string, label: string, value: string, style = TextInputStyle.Short, max = 100) =>
   new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(true).setMaxLength(max).setValue(value);
 
-function validTime(value: string) { return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value); }
-function validDays(value: string) {
-  const names = value.split(/[ ,]+/).map(v => v.trim().toLowerCase()).filter(Boolean);
-  const days = names.map(v => DAY_LABELS.findIndex(day => day.toLowerCase() === v));
-  return days.length > 0 && days.every(day => day >= 0) ? [...new Set(days)] : null;
-}
 function scheduleLabel(s: MysticWandererSchedule) {
   return (s.enabled ? "🟢 " : "⏸️ ") + s.name.slice(0, 65) + " • " + s.chancePercent + "% chance";
 }
