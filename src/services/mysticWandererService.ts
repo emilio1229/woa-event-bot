@@ -89,7 +89,7 @@ export async function claimMysticWandererAppearance(guildId: string, channelId: 
     data: { dailyKey: today, dailyCount: 0 }
   });
   const allowed = settings.schedules.length
-    ? Boolean(getActiveMysticWandererSchedule(settings, channelId, now))
+    ? Boolean(getActiveMysticWandererSchedule(settings, channelId))
     : settings.channelIds.includes(channelId);
   if (!allowed) return false;
   const result = await prisma.mysticWandererSettings.updateMany({
