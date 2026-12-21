@@ -1,7 +1,5 @@
 import { EmbedBuilder, Events } from "discord.js";
 import type { BotClient } from "../index.js";
-import { buildCommunityProfilePanel } from "../panels/communityProgressPanel.js";
-import { buildRealmPanel } from "../panels/realmPanel.js";
 import {
   claimMysticWandererAppearance,
   getMysticWandererSettings,
@@ -59,13 +57,17 @@ function cleanMention(content: string, botId: string) {
 function buildHelpResponse() {
   const embed = new EmbedBuilder()
     .setColor(0x542080)
-    .setTitle("🧙 ASK THE MYSTIC WANDERER")
-    .setDescription("Summon me with an @mention and tell me what you're looking for.")
+    .setTitle("🧙 THE MYSTIC WANDERER")
+    .setDescription("Ahh, traveler! Seeking something within the Realm? I can point you toward the right chamber.")
     .addFields(
-      { name: "Try asking", value: "• @The Mystic Wanderer check my profile\n• @The Mystic Wanderer show my progress\n• @The Mystic Wanderer show me events\n• @The Mystic Wanderer open bounties\n• @The Mystic Wanderer help", inline: false },
-      { name: "Or", value: "Use **/realm** to open the private interactive Realm Portal.", inline: false }
+      { name: "🧙 My Profile", value: "View your level, lifetime XP, recent activity and progression.", inline: true },
+      { name: "🏆 Rankings", value: "Explore lifetime, monthly and weekly community standings.", inline: true },
+      { name: "🎖️ Achievements", value: "See your milestones and unlocked titles.", inline: true },
+      { name: "🏰 Realm Portal", value: "Find events, community gatherings, giveaways and other Realm features.", inline: true },
+      { name: "📜 Bounty Board", value: "See the current weekly hunts and their requirements.", inline: true },
+      { name: "✨ Explore privately", value: "Use **/realm** to open your private, interactive Realm panel. Your panel and its controls will only be visible to you.", inline: false }
     )
-    .setFooter({ text: "Direct summons are limited to Council-approved summon channels." });
+    .setFooter({ text: "The Realm awaits • Your private portal opens with /realm" });
   return { embeds: [embed], components: [] };
 }
 
@@ -82,34 +84,10 @@ export function registerMysticWandererHandlers(client: BotClient) {
       // The approved-channel list only gates spontaneous appearances.
       if (directlySummoned) {
         if (!settings.enabled || !settings.summonChannelIds.includes(message.channelId)) return;
-        const request = cleanMention(message.content, botId);
-        if (/\b(profile|my progress|progress|level|achievement|achievements|xp|stats|rank|leaderboard)\b/.test(request)) {
-          const panel = await buildCommunityProfilePanel(message.guildId, message.author.id);
-          await message.reply({
-            content: "Certainly, traveler. Let's see what the Realm remembers of your journey.",
-            ...panel,
-            allowedMentions: { parse: [], repliedUser: false }
-          });
-          return;
-        }
-
-        if (/\b(event|events|bount|hunt|sigil|ledger|realm|panel)\b/.test(request)) {
-          await message.reply({
-            content: "Ahh, looking for a particular chamber? The Realm Portal will point the way.",
-            ...(await buildRealmPanel(message.guildId, message.author.id)),
-            allowedMentions: { parse: [], repliedUser: false }
-          });
-          return;
-        }
-
-        if (/\b(help|what can you do|commands|how do i)\b/.test(request) || !request) {
-          await message.reply({ ...buildHelpResponse(), allowedMentions: { parse: [], repliedUser: false } });
-          return;
-        }
-
+        // A message mention is not a Discord interaction, so it cannot open an ephemeral panel.
+        // Keep this response informational only; players open their private controls with /realm.
         await message.reply({
-          content: "At your service, traveler. Let's see what the Realm has to offer.",
-          ...(await buildRealmPanel(message.guildId, message.author.id)),
+          ...buildHelpResponse(),
           allowedMentions: { parse: [], repliedUser: false }
         });
         return;
