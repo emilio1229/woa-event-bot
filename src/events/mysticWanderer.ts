@@ -120,7 +120,7 @@ export function registerMysticWandererHandlers(client: BotClient) {
       const enabled = settings.interactionTypes.filter((value): value is MysticWandererCategory =>
         value === "banter" || value === "random" || value === "recognition" || value === "mystery"
       );
-      if (!enabled.length || Math.random() > 0.012) return;
+      if (!enabled.length || Math.random() > 0.02) return;
 
       let category: MysticWandererCategory | undefined;
       if (RECOGNITION_CONTEXT.test(message.content) && enabled.includes("recognition")) category = "recognition";
