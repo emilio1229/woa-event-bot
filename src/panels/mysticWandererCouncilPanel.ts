@@ -92,7 +92,10 @@ export async function handleMysticWandererCouncilPanel(interaction: Interaction)
   const settings = await getMysticWandererSettings(interaction.guildId);
   const action = interaction.customId.slice((PREFIX + ":").length);
 
-  if (action === "toggle") {
+  if (action === "home") {
+    await interaction.update(await buildMysticWandererCouncilPanel(interaction.guildId));
+    return true;
+  } else if (action === "toggle") {
     if (!settings.enabled && settings.channelIds.length === 0) {
       await interaction.reply({ content: "Select at least one approved channel before enabling the Wanderer.", ephemeral: true });
       return true;
