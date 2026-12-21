@@ -63,12 +63,12 @@ export async function buildMysticWandererCouncilPanel(guildId: string, selectedI
       { name: "Selected schedule", value: scheduleSummary(selected) },
       { name: "Summon channels", value: s.summonChannelIds.length ? s.summonChannelIds.map(id => "<#" + id + ">").join(", ") : "None — player summons are disabled." }
     );
-    const summonMenu = new ChannelSelectMenuBuilder().setCustomId(PREFIX + ":summon-channels").setPlaceholder("Approved channels for admin summons").setMinValues(0).setMaxValues(25).setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
+    const summonMenu = new ChannelSelectMenuBuilder().setCustomId(PREFIX + ":summon-channels").setPlaceholder("Approved channels for admin summons").setMinValues(0).setMaxValues(25).setDefaultValues(...s.summonChannelIds.map(id => ({ id, type: "channel" as const }))).setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
     const rows: any[] = [new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(summonMenu)];
     if (scheduleOptions.length) {
       const menu = new StringSelectMenuBuilder().setCustomId(PREFIX + ":select").setPlaceholder("Choose a schedule to manage").setMinValues(1).setMaxValues(1).addOptions(scheduleOptions);
       rows.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu));
-      const channels = new ChannelSelectMenuBuilder().setCustomId(PREFIX + ":schedule-channels:" + selectedScheduleId).setPlaceholder("Set this schedule's approved channels").setMinValues(0).setMaxValues(25).setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
+      const channels = new ChannelSelectMenuBuilder().setCustomId(PREFIX + ":schedule-channels:" + selectedScheduleId).setPlaceholder("Set this schedule's approved channels").setMinValues(0).setMaxValues(25).setDefaultValues(...(selected?.channelIds ?? []).map(id => ({ id, type: "channel" as const }))).setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
       rows.push(new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channels));
     }
     rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -90,7 +90,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string, selectedI
     { name: "Interaction styles", value: MYSTIC_WANDERER_CATEGORIES.map(category => (s.interactionTypes.includes(category) ? "🟢 " : "⚫ ") + CATEGORY_LABELS[category]).join("\n") },
     { name: "Legacy spontaneous channels", value: s.channelIds.length ? s.channelIds.map(id => "<#" + id + ">").join(", ") : "None selected. These are used only when no schedules exist." }
   );
-  const legacyChannels = new ChannelSelectMenuBuilder().setCustomId(PREFIX + ":legacy-channels").setPlaceholder("Legacy spontaneous channels (used only without schedules)").setMinValues(0).setMaxValues(25).setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
+  const legacyChannels = new ChannelSelectMenuBuilder().setCustomId(PREFIX + ":legacy-channels").setPlaceholder("Legacy spontaneous channels (used only without schedules)").setMinValues(0).setMaxValues(25).setDefaultValues(...s.channelIds.map(id => ({ id, type: "channel" as const }))).setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
   const categoryMenu = new StringSelectMenuBuilder().setCustomId(PREFIX + ":categories").setPlaceholder("Choose enabled interaction styles").setMinValues(0).setMaxValues(MYSTIC_WANDERER_CATEGORIES.length).addOptions(MYSTIC_WANDERER_CATEGORIES.map(category => ({ label: CATEGORY_LABELS[category], value: category, default: s.interactionTypes.includes(category) })));
   return { embeds: [embed], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("✎ Edit numeric limits", PREFIX + ":limits"), button("🌎 Set server timezone", PREFIX + ":timezone"), button("◀ Back to schedules", PREFIX + ":back")),
