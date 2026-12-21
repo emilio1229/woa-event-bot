@@ -40,6 +40,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string) {
     .addFields(
       { name: "Status", value: settings.enabled && settings.channelIds.length ? "🟢 Enabled" : "🔴 Silent", inline: true },
       { name: "Daily appearance limit", value: String(settings.dailyLimit), inline: true },
+      { name: "Today", value: (settings.dailyKey === new Date().toISOString().slice(0, 10) ? settings.dailyCount : 0) + " / " + settings.dailyLimit, inline: true },
       { name: "Minimum cooldown", value: settings.cooldownMinutes + " minutes", inline: true },
       { name: "Approved channels", value: channels, inline: false },
       { name: "Interaction styles", value: categories, inline: false }
@@ -60,6 +61,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string) {
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         controlButton(settings.enabled ? "🔴 Silence Wanderer" : "🟢 Enable Wanderer", PREFIX + ":toggle", settings.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
         controlButton("🧹 Clear Channels & Silence", PREFIX + ":clear", ButtonStyle.Danger),
+        controlButton("👁️ Preview", PREFIX + ":preview"),
         controlButton("◀ Council", "woa:council:home")
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -96,6 +98,9 @@ export async function handleMysticWandererCouncilPanel(interaction: Interaction)
       return true;
     }
     await updateMysticWandererSettings(interaction.guildId, { enabled: !settings.enabled });
+  } else if (action === "preview") {
+    await interaction.reply({ content: "🧙 The Wanderer has a thought: \"I have traveled across seven realms today and still cannot remember why I entered this room.\"", ephemeral: true });
+    return true;
   } else if (action === "clear") {
     await updateMysticWandererSettings(interaction.guildId, { enabled: false, channelIds: [] });
   } else if (action === "daily") {
