@@ -4,6 +4,7 @@ import { startAstralSelection } from "../astralSelection.js";
 import { startAutoEndLoop } from "../autoEndmanager.js";
 import { logInfo } from "../utils/logger.js";
 import { startAutomaticRiddleLoop } from "../services/automaticRiddleService.js";
+import { startMysticWandererReminderLoop } from "../services/mysticWandererReminderService.js";
 
 export function registerReadyHandler(client: BotClient) {
   client.on(Events.ClientReady, () => {
@@ -11,5 +12,6 @@ export function registerReadyHandler(client: BotClient) {
     startAutoEndLoop(client);
     startAutomaticRiddleLoop(client);
     startAstralSelection(client);
+    startMysticWandererReminderLoop(client);
   });
 }
