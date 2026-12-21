@@ -51,7 +51,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string) {
     .setCustomId(PREFIX + ":channels")
     .setPlaceholder("Select the channels where the Wanderer may speak")
     .setMinValues(1)
-    .setMaxValues(10)
+    .setMaxValues(25)
     .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
 
   return {
@@ -82,7 +82,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string) {
 export async function handleMysticWandererCouncilPanel(interaction: Interaction): Promise<boolean> {
   if (!interaction.inGuild() || !interaction.guildId) return false;
   if (interaction.isChannelSelectMenu() && interaction.customId === PREFIX + ":channels") {
-    const channels = interaction.values.slice(0, 10);
+    const channels = interaction.values.slice(0, 25);
     await updateMysticWandererSettings(interaction.guildId, { channelIds: channels });
     await interaction.update(await buildMysticWandererCouncilPanel(interaction.guildId));
     return true;
