@@ -26,6 +26,32 @@ export function registerInteractionCreateHandler(client: BotClient) {
         return;
       }
 
+      // Mention-triggered Realm panels are public message replies because Discord
+      // does not support ephemeral responses to MessageCreate events. Bind their
+      // controls to the author of the original summon so nobody else can operate
+      // or navigate another player's personal panel.
+      if (
+        interaction.isMessageComponent() &&
+        interaction.message.author.id === client.user?.id &&
+        (interaction.customId.startsWith("woa:realm:") || interaction.customId.startsWith("woa:arcane:")) &&
+        interaction.message.reference?.messageId
+      ) {
+        const sourceChannel = interaction.channel;
+        const sourceMessage = sourceChannel && "messages" in sourceChannel
+          ? await sourceChannel.messages.fetch(interaction.message.reference.messageId).catch(() => null)
+          : null;
+
+        if (!sourceMessage || sourceMessage.mentions.users.has(client.user!.id) && sourceMessage.author.id !== interaction.user.id) {
+          await interaction.reply({
+            content: sourceMessage
+              ? "🔒 This panel belongs to the player who summoned the Mystic Wanderer. Please summon your own private panel."
+              : "⌛ This summon has expired. Please summon the Mystic Wanderer again.",
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+      }
+
       if (interaction.isButton() && interaction.customId.startsWith("woa:ltd:page:")) {
         if (await handleLicensedTraderDirectoryPage(interaction)) return;
       }
