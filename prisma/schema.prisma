@@ -412,6 +412,9 @@ model MysticWandererSettings {
   dailyLimit          Int      @default(3)
   cooldownMinutes     Int      @default(60)
   interactionTypes    String[] @default(["banter", "random", "recognition", "mystery"])
+  timezone            String   @default("UTC")
+  attemptChance       Int      @default(2)
+  schedules           Json     @default("[]")
   dailyKey            String?
   dailyCount          Int      @default(0)
   lastAppearanceAt    DateTime?

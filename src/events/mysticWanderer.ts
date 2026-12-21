@@ -2,6 +2,7 @@ import { EmbedBuilder, Events, PermissionFlagsBits } from "discord.js";
 import type { BotClient } from "../index.js";
 import {
   claimMysticWandererAppearance,
+  getActiveMysticWandererSchedule,
   getMysticWandererSettings,
   type MysticWandererCategory
 } from "../services/mysticWandererService.js";
@@ -112,7 +113,11 @@ export function registerMysticWandererHandlers(client: BotClient) {
         return;
       }
 
-      if (!settings.enabled || !settings.channelIds.includes(message.channelId)) return;
+      if (!settings.enabled) return;
+      const activeSchedule = settings.schedules.length
+        ? getActiveMysticWandererSchedule(settings, message.channelId)
+        : null;
+      if (settings.schedules.length ? !activeSchedule : !settings.channelIds.includes(message.channelId)) return;
       if (SERIOUS_CONTENT.test(message.content)) return;
       const channelName = "name" in message.channel && typeof message.channel.name === "string" ? message.channel.name : "";
       if (SERIOUS_CHANNEL.test(channelName)) return;
@@ -120,7 +125,8 @@ export function registerMysticWandererHandlers(client: BotClient) {
       const enabled = settings.interactionTypes.filter((value): value is MysticWandererCategory =>
         value === "banter" || value === "random" || value === "recognition" || value === "mystery"
       );
-      if (!enabled.length || Math.random() > 0.02) return;
+      const appearanceChance = activeSchedule?.chancePercent ?? settings.attemptChance;
+      if (!enabled.length || Math.random() * 100 >= appearanceChance) return;
 
       let category: MysticWandererCategory | undefined;
       if (RECOGNITION_CONTEXT.test(message.content) && enabled.includes("recognition")) category = "recognition";
