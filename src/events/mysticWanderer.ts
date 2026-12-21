@@ -65,7 +65,7 @@ function buildHelpResponse() {
       { name: "Try asking", value: "• @The Mystic Wanderer check my profile\n• @The Mystic Wanderer show my progress\n• @The Mystic Wanderer show me events\n• @The Mystic Wanderer open bounties\n• @The Mystic Wanderer help", inline: false },
       { name: "Or", value: "Use **/realm** to open the private interactive Realm Portal.", inline: false }
     )
-    .setFooter({ text: "I only answer direct summons in Council-approved channels." });
+    .setFooter({ text: "Direct summons are welcome in any server channel." });
   return { embeds: [embed], components: [] };
 }
 
@@ -76,9 +76,10 @@ export function registerMysticWandererHandlers(client: BotClient) {
 
     try {
       const settings = await getMysticWandererSettings(message.guildId);
-      if (!settings.enabled || !settings.channelIds.includes(message.channelId)) return;
-
       const directlySummoned = message.mentions.users.has(botId);
+
+      // Direct summons are available in any channel in this server.
+      // The approved-channel list only gates spontaneous appearances.
       if (directlySummoned) {
         const request = cleanMention(message.content, botId);
         if (/\b(profile|my progress|progress|level|achievement|achievements|xp|stats|rank|leaderboard)\b/.test(request)) {
@@ -113,6 +114,7 @@ export function registerMysticWandererHandlers(client: BotClient) {
         return;
       }
 
+      if (!settings.enabled || !settings.channelIds.includes(message.channelId)) return;
       if (SERIOUS_CONTENT.test(message.content)) return;
       const channelName = "name" in message.channel && typeof message.channel.name === "string" ? message.channel.name : "";
       if (SERIOUS_CHANNEL.test(channelName)) return;
