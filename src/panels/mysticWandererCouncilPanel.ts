@@ -52,7 +52,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string, selectedI
     .addFields(
       { name: "Master control", value: s.enabled ? "🟢 Enabled" : "🔴 Paused", inline: true },
       { name: "Server timezone", value: "`" + s.timezone + "`", inline: true },
-      { name: "Today's appearances", value: s.dailyCount + " / " + s.dailyLimit, inline: true },
+      { name: "Today's appearances", value: (s.dailyKey === DateTime.now().setZone(s.timezone).toISODate() ? s.dailyCount : 0) + " / " + s.dailyLimit, inline: true },
       { name: "Daily maximum", value: String(s.dailyLimit), inline: true },
       { name: "Minimum gap", value: s.cooldownMinutes + " minutes", inline: true },
       { name: "Attempt chance", value: s.attemptChance + "% (legacy schedule only)", inline: true }
