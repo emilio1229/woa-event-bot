@@ -43,6 +43,7 @@ import { countPendingCommunityEvents, listPendingCommunityEvents, listApprovedCo
 import { countPendingCommunityRaffles, listPendingCommunityRaffles, getCommunityRaffle, reviewCommunityRaffle, approveCommunityRaffle } from "../services/communityRaffleService.js";
 import { countPendingRuneBoundApprovals, listPendingRuneBoundApprovals, getRuneBoundApproval, approveRuneBoundMutation, rejectRuneBoundMutation } from "../services/runeBoundApprovalService.js";
 import { getLicensedTraderDirectoryHistory, getLicensedTraderDirectoryOverview, getLicensedTraderDirectoryState, refreshLicensedTraderDirectoryCount, setLicensedTraderDirectoryAutoSync, setLicensedTraderAffiliation, syncLicensedTraderDirectory } from "../services/licensedTraderDirectoryService.js";
+import { handleMysticWandererCouncilPanel } from "./mysticWandererCouncilPanel.js";
 
 export const COUNCIL_PREFIX = "woa:council";
 const BOUNTY_STATS = ["Health", "Stamina", "Oxygen", "Food", "Weight", "Melee"] as const;
@@ -121,7 +122,7 @@ export async function buildCouncilPanel(guildId: string) {
     new ActionRowBuilder<ButtonBuilder>().addComponents(button(pendingCount ? `🔔 Notifications • ${pendingCount}` : "🔔 Notifications", `${COUNCIL_PREFIX}:notifications`, pendingCount ? ButtonStyle.Danger : ButtonStyle.Secondary)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("💎 Economy", `${COUNCIL_PREFIX}:economy`), button("🎟️ Raffles", `${COUNCIL_PREFIX}:raffles`), button("🏆 Events", `${COUNCIL_PREFIX}:events`), button("📜 Bounties", `${COUNCIL_PREFIX}:bounties`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🎁 Rewards", `${COUNCIL_PREFIX}:rewards`), button("📊 Statistics", `${COUNCIL_PREFIX}:statistics`), button("⚙️ Configuration", `${COUNCIL_PREFIX}:configuration`), button("🧩 Riddles", `${COUNCIL_PREFIX}:riddles`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${COUNCIL_PREFIX}:arcane:home`), button("🛡️ Admin Access", `${COUNCIL_PREFIX}:admin-access`), button("🧹 Channel Cleanup", `${COUNCIL_PREFIX}:cleanup`), button("🪄 Licensed Traders", `${COUNCIL_PREFIX}:licensed-traders`)),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${COUNCIL_PREFIX}:arcane:home`), button("🛡️ Admin Access", `${COUNCIL_PREFIX}:admin-access`), button("🧹 Channel Cleanup", `${COUNCIL_PREFIX}:cleanup`), button("🪄 Licensed Traders", `${COUNCIL_PREFIX}:licensed-traders`), button("🧙 Mystic Wanderer", `${COUNCIL_PREFIX}:wanderer:home`)),
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 RuneBound Pricing Approvals", `${COUNCIL_PREFIX}:runebound:review`, ButtonStyle.Success))
   ] };
 }
@@ -156,6 +157,7 @@ export async function handleCouncilPanel(interaction: Interaction) {
   const supported = interaction.isButton() || interaction.isUserSelectMenu() || interaction.isRoleSelectMenu() || interaction.isStringSelectMenu() || interaction.isChannelSelectMenu() || interaction.isModalSubmit();
   if (!supported || !interaction.customId.startsWith(`${COUNCIL_PREFIX}:`)) return false;
   if (!isCouncilMember(interaction)) { await interaction.reply({ content: "⛔ Only the High Council may use this control.", flags: MessageFlags.Ephemeral }); return true; }
+  if (interaction.customId.startsWith(`${COUNCIL_PREFIX}:wanderer:`)) return handleMysticWandererCouncilPanel(interaction);
   if (interaction.customId.startsWith("woa:council:arcane:")) { await handleArcaneCouncilPanel(interaction); return true; }
   if (interaction.isModalSubmit()) { await handleCouncilModal(interaction); return true; }
   if (interaction.isUserSelectMenu()) {

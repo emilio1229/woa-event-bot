@@ -403,3 +403,18 @@ model WoACommunityMonthlyChampion {
   @@index([guildId, createdAt])
   @@index([userId, createdAt])
 }
+
+model MysticWandererSettings {
+  guildId             String   @id
+  enabled             Boolean  @default(false)
+  channelIds          String[] @default([])
+  dailyLimit          Int      @default(3)
+  cooldownMinutes     Int      @default(60)
+  interactionTypes    String[] @default(["banter", "random", "recognition", "mystery"])
+  dailyKey            String?
+  dailyCount          Int      @default(0)
+  lastAppearanceAt    DateTime?
+  recentMessages      String[] @default([])
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
