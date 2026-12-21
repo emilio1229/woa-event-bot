@@ -1,4 +1,4 @@
-import { EmbedBuilder, Events } from "discord.js";
+import { EmbedBuilder, Events, PermissionFlagsBits } from "discord.js";
 import type { BotClient } from "../index.js";
 import {
   claimMysticWandererAppearance,
@@ -98,9 +98,10 @@ export function registerMysticWandererHandlers(client: BotClient) {
       const settings = await getMysticWandererSettings(message.guildId);
       const directlySummoned = message.mentions.users.has(botId);
 
-      // Direct summons are available in any channel in this server.
-      // The approved-channel list only gates spontaneous appearances.
+      // Only server administrators may summon the Wanderer with a direct @mention.
+      // The approved summon-channel list remains an additional gate.
       if (directlySummoned) {
+        if (!message.member?.permissions.has(PermissionFlagsBits.Administrator)) return;
         if (!settings.enabled || !settings.summonChannelIds.includes(message.channelId)) return;
         // A message mention is not a Discord interaction, so it cannot open an ephemeral panel.
         // Keep this response informational only; players open their private controls with /realm.
