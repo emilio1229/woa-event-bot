@@ -82,7 +82,7 @@ function buildHelpResponse() {
       { name: "🏆 EVENT HALL & 📜 HUNT BOARD", value: "Browse gatherings, check map/location and time, then RSVP or leave. Submit your own event for Council review and manage pending submissions. The Hunt Board lists weekly targets, required stats and bonus objectives; read the original bounty post for proof and turn-in rules.", inline: false },
       { name: "🧩 ARCANE RIDDLES", value: "Use **Submit Answer** on a live riddle. If offered, **Seek a Hint** reveals your progressive clue. The first correct answer claims the posted Sigil reward; the solved post records the answer and hunt results.", inline: false },
       { name: "🏅 LICENSED TRADER DIRECTORY", value: "Visit **#approved-traders** for the public registry. Licensed merchants are grouped by shop/tribe affiliation, with independent traders listed separately. The directory updates automatically when trader roles or member details change.", inline: false },
-      { name: "✨ THE MYSTIC WANDERER", value: "Mention the bot in a Council-approved **summon channel** to receive this guide. In separately selected **spontaneous channels**, it may occasionally join conversation on its own. A mention cannot open a private Discord panel; use **/realm** for private controls. The two channel lists are configured independently.", inline: false }
+      { name: "✨ THE MYSTIC WANDERER", value: "In selected **spontaneous channels**, the Wanderer may occasionally join the conversation with a bit of Realm humor or encouragement. For your own private Realm tools and controls, use **/realm**.", inline: false }
     )
     .setFooter({ text: "The Realm awaits • Open /realm to begin" });
 
