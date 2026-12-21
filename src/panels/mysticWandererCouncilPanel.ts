@@ -22,7 +22,7 @@ function scheduleLabel(s: MysticWandererSchedule) {
   return (s.enabled ? "🟢 " : "⏸️ ") + s.name.slice(0, 65) + " • " + s.chancePercent + "% chance";
 }
 function scheduleSummary(s: MysticWandererSchedule | undefined) {
-  if (!s) return "Select a schedule above to configure its days, hours and approved channels.";
+  if (!s) return "Select a schedule above to configure its speaking chance and approved channels.";
   return [
     "**" + s.name + "** — " + (s.enabled ? "Enabled" : "Paused"),
     "Appearance chance per eligible message: **" + s.chancePercent + "%**",
@@ -49,7 +49,7 @@ export async function buildMysticWandererCouncilPanel(guildId: string, selectedI
     );
   if (view === "main") {
     embed.addFields(
-      { name: "Schedules • " + s.schedules.length, value: s.schedules.length ? s.schedules.slice(0, 8).map(scheduleLabel).join("\n") : "No schedules yet. Create one to begin using exact time windows." },
+      { name: "Schedules • " + s.schedules.length, value: s.schedules.length ? s.schedules.slice(0, 8).map(scheduleLabel).join("\n") : "No schedules yet. Create one to choose approved channels." },
       { name: "Selected schedule", value: scheduleSummary(selected) },
       { name: "Summon channels", value: s.summonChannelIds.length ? s.summonChannelIds.map(id => "<#" + id + ">").join(", ") : "None — player summons are disabled." }
     );
