@@ -87,7 +87,7 @@ export function getActiveMysticWandererSchedule(settings: MysticWandererSettings
     const [eh, em] = schedule.endTime.split(":").map(Number);
     if (![sh, sm, eh, em].every(Number.isInteger) || sh < 0 || sh > 23 || eh < 0 || eh > 23 || sm < 0 || sm > 59 || em < 0 || em > 59) continue;
     const start = sh * 60 + sm, end = eh * 60 + em;
-    const activeDay = end < start && minute < end ? (local.weekday + 5) % 7 : local.weekday % 7;
+    const activeDay = end < start && minute < end ? (local.weekday % 7 + 6) % 7 : local.weekday % 7;
     if (!schedule.days.includes(activeDay)) continue;
     if (start === end || (end > start ? minute >= start && minute < end : minute >= start || minute < end)) return schedule;
   }
