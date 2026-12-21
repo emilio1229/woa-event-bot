@@ -36,20 +36,27 @@ export async function buildMysticWandererCouncilPanel(guildId: string) {
   const embed = new EmbedBuilder()
     .setColor(0x542080)
     .setTitle("🧙 THE MYSTIC WANDERER")
-    .setDescription("Players can summon the Wanderer with an @mention in any channel. The approved-channel list controls only spontaneous appearances. Settings are saved separately for this server.")
+    .setDescription("Council controls two separate channel lists: summon channels allow player @mentions; spontaneous channels allow the Wanderer to appear on its own. Settings are saved separately for this server.")
     .addFields(
-      { name: "Direct summons", value: settings.enabled ? "🟢 Available in every channel" : "🔴 Disabled", inline: true },
+      { name: "Summon channels", value: settings.summonChannelIds.length ? settings.summonChannelIds.map(id => "<#" + id + ">").join(", ") : "None selected — mentions are ignored.", inline: false },
       { name: "Daily appearance limit", value: String(settings.dailyLimit), inline: true },
       { name: "Today", value: (settings.dailyKey === new Date().toISOString().slice(0, 10) ? settings.dailyCount : 0) + " / " + settings.dailyLimit, inline: true },
       { name: "Minimum cooldown", value: settings.cooldownMinutes + " minutes", inline: true },
-      { name: "Approved channels", value: channels, inline: false },
+      { name: "Spontaneous channels", value: channels, inline: false },
       { name: "Interaction styles", value: categories, inline: false }
     )
     .setFooter({ text: "Council controls • No reminders • No staff-directed jokes • Emergency silence is always available" });
 
   const channelMenu = new ChannelSelectMenuBuilder()
     .setCustomId(PREFIX + ":channels")
-    .setPlaceholder("Select the channels where the Wanderer may speak")
+    .setPlaceholder("Select spontaneous appearance channels")
+    .setMinValues(1)
+    .setMaxValues(25)
+    .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
+
+  const summonMenu = new ChannelSelectMenuBuilder()
+    .setCustomId(PREFIX + ":summon-channels")
+    .setPlaceholder("Select channels where players may summon the Wanderer")
     .setMinValues(1)
     .setMaxValues(25)
     .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
@@ -57,10 +64,12 @@ export async function buildMysticWandererCouncilPanel(guildId: string) {
   return {
     embeds: [embed],
     components: [
+      new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(summonMenu),
       new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelMenu),
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         controlButton(settings.enabled ? "🔴 Silence Wanderer" : "🟢 Enable Wanderer", PREFIX + ":toggle", settings.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
         controlButton("🧹 Clear Auto-Post Channels", PREFIX + ":clear", ButtonStyle.Danger),
+        controlButton("🚫 Clear Summon Channels", PREFIX + ":clear-summon", ButtonStyle.Danger),
         controlButton("👁️ Preview", PREFIX + ":preview"),
         controlButton("◀ Council", "woa:council:home")
       ),
@@ -81,9 +90,13 @@ export async function buildMysticWandererCouncilPanel(guildId: string) {
 
 export async function handleMysticWandererCouncilPanel(interaction: Interaction): Promise<boolean> {
   if (!interaction.inGuild() || !interaction.guildId) return false;
-  if (interaction.isChannelSelectMenu() && interaction.customId === PREFIX + ":channels") {
+  if (interaction.isChannelSelectMenu() && (interaction.customId === PREFIX + ":channels" || interaction.customId === PREFIX + ":summon-channels")) {
     const channels = interaction.values.slice(0, 25);
-    await updateMysticWandererSettings(interaction.guildId, { channelIds: channels });
+    if (interaction.customId === PREFIX + ":summon-channels") {
+      await updateMysticWandererSettings(interaction.guildId, { summonChannelIds: channels });
+    } else {
+      await updateMysticWandererSettings(interaction.guildId, { channelIds: channels });
+    }
     await interaction.update(await buildMysticWandererCouncilPanel(interaction.guildId));
     return true;
   }
@@ -102,6 +115,8 @@ export async function handleMysticWandererCouncilPanel(interaction: Interaction)
     return true;
   } else if (action === "clear") {
     await updateMysticWandererSettings(interaction.guildId, { channelIds: [] });
+  } else if (action === "clear-summon") {
+    await updateMysticWandererSettings(interaction.guildId, { summonChannelIds: [] });
   } else if (action === "daily") {
     const values = [2, 3, 5];
     const current = values.indexOf(settings.dailyLimit);
