@@ -65,7 +65,7 @@ function buildHelpResponse() {
       { name: "Try asking", value: "• @The Mystic Wanderer check my profile\n• @The Mystic Wanderer show my progress\n• @The Mystic Wanderer show me events\n• @The Mystic Wanderer open bounties\n• @The Mystic Wanderer help", inline: false },
       { name: "Or", value: "Use **/realm** to open the private interactive Realm Portal.", inline: false }
     )
-    .setFooter({ text: "Direct summons are welcome in any server channel." });
+    .setFooter({ text: "Direct summons are limited to Council-approved summon channels." });
   return { embeds: [embed], components: [] };
 }
 
@@ -81,6 +81,7 @@ export function registerMysticWandererHandlers(client: BotClient) {
       // Direct summons are available in any channel in this server.
       // The approved-channel list only gates spontaneous appearances.
       if (directlySummoned) {
+        if (!settings.enabled || !settings.summonChannelIds.includes(message.channelId)) return;
         const request = cleanMention(message.content, botId);
         if (/\b(profile|my progress|progress|level|achievement|achievements|xp|stats|rank|leaderboard)\b/.test(request)) {
           const panel = await buildCommunityProfilePanel(message.guildId, message.author.id);
