@@ -125,9 +125,9 @@ export function registerMysticWandererHandlers(client: BotClient) {
       }
       if (!category || !(await claimMysticWandererAppearance(message.guildId, message.channelId))) return;
 
-      await message.channel.send({
+      await message.reply({
         content: chooseLine(message.guildId, category),
-        allowedMentions: { parse: [] }
+        allowedMentions: { parse: [], repliedUser: false }
       });
     } catch (error) {
       logError("Mystic Wanderer message handler failed.", error, {
