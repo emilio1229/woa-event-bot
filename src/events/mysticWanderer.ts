@@ -71,15 +71,16 @@ function buildHelpResponse() {
 
 export function registerMysticWandererHandlers(client: BotClient) {
   client.on(Events.MessageCreate, async message => {
-    if (!message.guildId || message.author.bot || message.webhookId || !client.user) return;
+    const botId = client.user?.id;
+    if (!message.guildId || message.author.bot || message.webhookId || !botId) return;
 
     try {
       const settings = await getMysticWandererSettings(message.guildId);
       if (!settings.enabled || !settings.channelIds.includes(message.channelId)) return;
 
-      const directlySummoned = message.mentions.users.has(client.user.id);
+      const directlySummoned = message.mentions.users.has(botId);
       if (directlySummoned) {
-        const request = cleanMention(message.content, client.user.id);
+        const request = cleanMention(message.content, botId);
         if (/\b(profile|my progress|progress|level|achievement|achievements|xp|stats|rank|leaderboard)\b/.test(request)) {
           const panel = await buildCommunityProfilePanel(message.guildId, message.author.id);
           await message.reply({
