@@ -86,11 +86,16 @@ export async function buildMysticWandererCouncilPanel(guildId: string, selectedI
     ));
     return { embeds: [embed], components: rows };
   }
-  embed.addFields({ name: "Interaction styles", value: MYSTIC_WANDERER_CATEGORIES.map(category => (s.interactionTypes.includes(category) ? "🟢 " : "⚫ ") + CATEGORY_LABELS[category]).join("\n") });
+  embed.addFields(
+    { name: "Interaction styles", value: MYSTIC_WANDERER_CATEGORIES.map(category => (s.interactionTypes.includes(category) ? "🟢 " : "⚫ ") + CATEGORY_LABELS[category]).join("\n") },
+    { name: "Legacy spontaneous channels", value: s.channelIds.length ? s.channelIds.map(id => "<#" + id + ">").join(", ") : "None selected. These are used only when no schedules exist." }
+  );
+  const legacyChannels = new ChannelSelectMenuBuilder().setCustomId(PREFIX + ":legacy-channels").setPlaceholder("Legacy spontaneous channels (used only without schedules)").setMinValues(0).setMaxValues(25).setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
   const categoryMenu = new StringSelectMenuBuilder().setCustomId(PREFIX + ":categories").setPlaceholder("Choose enabled interaction styles").setMinValues(0).setMaxValues(MYSTIC_WANDERER_CATEGORIES.length).addOptions(MYSTIC_WANDERER_CATEGORIES.map(category => ({ label: CATEGORY_LABELS[category], value: category, default: s.interactionTypes.includes(category) })));
   return { embeds: [embed], components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(button("✎ Edit numeric limits", PREFIX + ":limits"), button("🌎 Set server timezone", PREFIX + ":timezone"), button("◀ Back to schedules", PREFIX + ":back")),
-    new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(categoryMenu)
+    new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(categoryMenu),
+    new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(legacyChannels)
   ] };
 }
 
@@ -118,6 +123,11 @@ export async function handleMysticWandererCouncilPanel(interaction: Interaction)
   if (!interaction.inGuild() || !interaction.guildId) return false;
   const id = interaction.customId;
   if (interaction.isChannelSelectMenu()) {
+    if (id === PREFIX + ":legacy-channels") {
+      await updateMysticWandererSettings(interaction.guildId, { channelIds: interaction.values });
+      await refresh(interaction, interaction.guildId, undefined, "settings");
+      return true;
+    }
     if (id === PREFIX + ":summon-channels") {
       await updateMysticWandererSettings(interaction.guildId, { summonChannelIds: interaction.values });
       await refresh(interaction, interaction.guildId);
